@@ -72,11 +72,11 @@ export const worlds: WorldRecord[] = [
     // attached, and `fixed` copy wins over any Sanity record at either slug. /projects/marketing-engine is a
     // static pointer to /projects/the-agents (scripts/site/build.ts).
     slug: "the-agents", no: "06", aliases: ["marketing-engine"],
-    fact: "Reviewed by a model from another company · Tom decides",
+    fact: "Reviewed by a model from another company · I decide",
     note: "The marketing engine, review-led production and scheduling of campaigns, is one part of what they do.",
     fixed: {
       name: "The agents", kind: "AI agents", year: "Daily", status: "Running",
-      line: "Tom’s apps, sites and the Agent log are built and run with AI agents.",
+      line: "My apps, sites and the Agent log are built and run with AI agents.",
     },
   },
   {

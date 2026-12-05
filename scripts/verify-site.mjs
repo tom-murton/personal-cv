@@ -90,7 +90,7 @@ for (const file of entryFiles) {
   const html = await readFile(join(dist, fileFor(path)), "utf8").catch(() => "");
   const article = html.match(new RegExp(`<article class="[^"]*\\blog-entry\\b[^"]*" id="log-${slug}"[\\s\\S]*?</article>`))?.[0] ?? "";
   if (!article) fail(`${path}: no entry article`);
-  else if (!/Agent log · automated\. Written by .+ from Tom's build records; reviewed by .+\. Published \d{1,2} [A-Z][a-z]+ \d{4}; sources checked \d{1,2} [A-Z][a-z]+ \d{4}\. Tom sets the rules and can pull any entry, but did not write this one\./.test(article)) fail(`${path}: the colophon is missing from its article`);
+  else if (!/Agent log · automated\. Written by .+ from my build records; reviewed by .+\. Published \d{1,2} [A-Z][a-z]+ \d{4}; sources checked \d{1,2} [A-Z][a-z]+ \d{4}\. I set the rules and can pull any entry, but I didn't write this one\./.test(article)) fail(`${path}: the colophon is missing from its article`);
   if (!/<meta name="author" content="[^"]*\(automated\)">/.test(html)) fail(`${path}: author metadata does not name the agent`);
 }
 for (const path of logPaths) {
@@ -135,7 +135,7 @@ if (xRaw !== null) {
     const home = await readFile(join(dist, "index.html"), "utf8").catch(() => "");
     if (Array.isArray(x.posts) && x.posts.length) {
       for (const post of x.posts) if (!home.includes(`href="${post.url}"`)) fail(`About does not link the X post ${post.url}`);
-      if (!home.includes("These posts are drafted by Tom's agents in his voice and go out under his standing approval.")) fail("About's X block is missing its disclosure");
+      if (!home.includes("My agents draft these posts and they go out under rules I set.")) fail("About's X block is missing its disclosure");
       if (/platform\.twitter\.com|widgets\.js/.test(home)) fail("About loads an X script or embed");
     }
   }

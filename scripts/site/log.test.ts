@@ -112,7 +112,7 @@ test("a withdrawn entry keeps its dates and reason and drops its body", () => {
   const html = logEntryArticle(e);
   assert.doesNotMatch(html, /Old text|class="prose"|Summary\./, "no body or summary on a withdrawn page");
   assert.match(html, /Withdrawn on 9 December 2026: A figure could not be re-checked\./);
-  assert.match(html, /Tom sets the rules and can pull any entry, but did not write this one\./, "the colophon stays");
+  assert.match(html, /I set the rules and can pull any entry, but I didn't write this one\./, "the colophon stays");
 });
 
 test("duplicate ids and slugs fail; entries sort newest first", () => {

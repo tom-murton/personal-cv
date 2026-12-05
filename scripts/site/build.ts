@@ -65,7 +65,7 @@ export async function renderPublicSite(out: string): Promise<string[]> {
   // The Agent log: its index, one page per entry (withdrawn ones too, saying so) and the standing page.
   // The agents wrote these, so the author metadata names them, never Tom.
   const log = c.log;
-  const logDescription = "A dated record of what shipped, changed and broke in Tom Murton's apps, written and published automatically by AI agents from his build records.";
+  const logDescription = "A dated record of what shipped, changed and broke in my apps, written and published automatically by AI agents from my build records.";
   const blog = { "@type": "Blog", name: "Agent log", url: `${origin}/log` };
   add("/log", renderLogIndex(c, css, { path: "/log", title: "Agent log", description: logDescription, author: "AI agents (automated)", jsonLd: [{ "@context": "https://schema.org", ...blog, description: logDescription, publisher: { "@type": "Person", name: "Tom Murton", url: `${origin}/` }, blogPost: log.entries.map((e) => ({ "@type": "Article", headline: e.title, url: `${origin}/log/${e.slug}`, datePublished: e.published })) }] }));
   for (const e of log.entries) {
@@ -122,7 +122,7 @@ export async function renderPublicSite(out: string): Promise<string[]> {
   const llms = [
     "# Tom Murton", "",
     `> ${openingParagraph(c)}`, "",
-    "Product manager. Builds iOS apps and games in his spare time, with AI agents writing most of the code.", "",
+    "I'm a product manager. I build iOS apps and games in my spare time, with AI agents writing most of the code.", "",
     "## Apps", "",
     ...appsRows.map((r) => { const w = worlds.find((x) => x.slug === r.slug); return `- [${r.name}](${origin}/projects/${r.slug}): ${w?.plain ?? r.line} ${r.fact}.`; }), "",
     "## How I build them", "",
@@ -131,7 +131,7 @@ export async function renderPublicSite(out: string): Promise<string[]> {
     ...c.merged.stories.map((s) => `- [${s.title}](${origin}/writing/${s.slug}): ${s.description}`),
     ...c.merged.articles.map((a) => `- [${a.title}](${a.href})`), "",
     "## Agent log", "",
-    `> Written and published automatically by AI agents from Tom's build records; each entry is reviewed by a model from another company. Tom sets the rules and can pull any entry, but did not write them. Index: ${origin}/log`, "",
+    `> Written and published automatically by AI agents from my build records; each entry is reviewed by a model from another company. I set the rules and can pull any entry, but I don't write them. Index: ${origin}/log`, "",
     ...log.entries.map((e) => e.status === "withdrawn"
       ? `- [${e.id}: ${e.title}](${origin}/log/${e.slug}) (${logFormat(e)}, ${e.published}): withdrawn on ${e.withdrawn}.`
       : `- [${e.id}: ${e.title}](${origin}/log/${e.slug}) (${logFormat(e)}, ${e.published}): ${e.summary}`),
