@@ -56,7 +56,7 @@ const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "sev
 /** A count as a word up to twelve, then as digits. */
 export function countWord(n: number) { return NUMBER_WORDS[n] ?? String(n); }
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** "Ten apps and games live on the App Store": the count is the listings the lookup returned. */
+/** "Ten apps and games live on the App Store": the count is the listings this build's lookup returned. */
 export function liveLine(n: number) { return `${capital(countWord(n))} ${n === 1 ? "app or game" : "apps and games"} live on the App Store`; }
 
 export interface SiteContent {
@@ -64,9 +64,7 @@ export interface SiteContent {
   content: PortfolioContent;
   merged: ReturnType<typeof merge>;
   store: Record<string, StoreFact>;
-  /** "5 Dec 2026": when the App Store facts were last read. */
-  storeChecked: string;
-  /** How many of the listings the stage names are live on the App Store. */
+  /** How many of the listings the stage names this build's App Store lookup returned; 0 when it failed. */
   liveCount: number;
   agents: AgentsFact | null;
   writingTitle: string;
@@ -90,7 +88,6 @@ export async function loadContent(): Promise<SiteContent> {
     content,
     merged,
     store,
-    storeChecked: shortDate(lookup.checked),
     liveCount,
     agents,
     writingTitle: section("writing")?.title ?? content.collections.writing.title,

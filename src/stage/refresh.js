@@ -49,7 +49,7 @@ export async function refresh(data) {
     const a = d.querySelector('.index ol .row[data-world="' + r.slug + '"]'); if (!a) continue;
     setText(a.querySelector('.nm'), r.name); setText(a.querySelector('.kd'), r.kind); setText(a.querySelector('.yr'), r.year); setText(a.querySelector('.st'), r.status);
     setText(a.parentNode.querySelector('.line'), r.line);
-    if (data.rows[r.slug]) Object.assign(data.rows[r.slug], { fact: r.fact, storeFact: r.storeFact, note: r.note, site: r.site, story: r.story });
+    if (data.rows[r.slug]) Object.assign(data.rows[r.slug], { fact: r.fact, storeFact: r.storeFact, checked: shortDate(r.checked), note: r.note, site: r.site, story: r.story });
   }
   // Headline (home only: other pages keep their own title block until the visitor goes home).
   const title = d.getElementById('title');

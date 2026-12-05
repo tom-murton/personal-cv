@@ -11,10 +11,10 @@ No longer used by the public site: theme colours, type scale, density, card heig
 Fixed in code since the December 2026 refresh, whatever the Studio says:
 
 - The role under the name ("Product manager") is set in `scripts/site/render.ts` (`role`), for the stage and the CV. The Studio's descriptor is not shown.
-- Home's eyebrow is generated at build: the number of live App Store listings among the index's apps and the two benchmark games, followed by "built and run with AI agents". The Studio's hero eyebrow is no longer shown on the public site, and the client refresh leaves the generated one alone.
-- Home's "Agents" line comes from `src/content/generated/agents.json` (see `AGENTS.md`), not from Sanity.
+- Home's eyebrow is generated at build: the number of those listings this build's App Store lookup returned (if the lookup fails there is no current count: home keeps the Studio's eyebrow and About omits the line), followed by "built and run with AI agents". The Studio's hero eyebrow is no longer shown on the public site, and the client refresh leaves the generated one alone.
+- Home's "Agents" line comes from `src/content/generated/agents.json` (see `AGENTS.md`), not from Sanity. The repositories it counts live in a local config file, not in this repo (see `AGENTS.md`).
 - About gains generated fact lines under Tom's text: the live count with a link to WeEvolve, and, while there is only one talk, a "Spoken" line from the talks collection. With one talk the Talks link is left out of the index and the CV bar; `/talks` still renders and stays in the sitemap. A second talk brings the link and the sheet back.
-- Each project page whose fact line comes from the App Store shows "Store facts checked" with the date of the build's lookup.
+- Each project page whose fact line comes from the App Store shows "Store facts checked" with the date its own listing was last returned by a lookup; a listing a lookup did not return keeps its old facts and old date.
 
 TachoClear, CutRoof, PAT Logbook, Come Bye and WeEvolve are not yet Sanity records; their copy is in `src/content/worlds.ts` (`fallback`). Once a Sanity project with the same slug is published and added to the projects collection, Sanity's copy wins.
 

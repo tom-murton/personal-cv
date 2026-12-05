@@ -20,6 +20,8 @@ npm run build && node scripts/preview-server.mjs 4609
 
 then open `http://127.0.0.1:4609`.
 
+Home's "Agents" line is refreshed by hand with `node scripts/agents/generate.mjs` (add `--dry-run` to print instead of write). It reads the repositories to count from a local JSON file, `$AGENTS_REPOS_FILE` or `~/.config/tommurton-site/agents-repos.json`, which is deliberately not in this repository; see `AGENTS.md`.
+
 ## Editing content
 
 See [CONTENT_GUIDE.md](./CONTENT_GUIDE.md) for setup and editing instructions. The admin can:

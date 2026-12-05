@@ -54,7 +54,8 @@ main{padding:0 var(--pad) 4rem}
 .title .facts{margin-top:1rem;color:var(--w-dim)}
 .facts b{font-weight:500;color:var(--w-fg)}
 .title .facts+.checked{margin-top:.15rem}
-.agents a{color:inherit;text-decoration:none}
+/* A 44px touch target at the 1.45 line height of .mono; the negative margins give the extra back so the layout does not move. */
+.agents a{color:inherit;text-decoration:none;display:inline-block;box-sizing:border-box;min-height:44px;padding:.84rem .75rem;margin:-.84rem -.75rem}
 .agents a:hover{text-decoration:underline}
 .phone-facts{display:none}
 .title .note{margin-top:.45rem;font-size:.86rem;line-height:1.4;max-width:38em;opacity:.84}

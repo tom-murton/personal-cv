@@ -7,8 +7,14 @@
  *   node scripts/agents/generate.mjs            count, then write the file
  *   node scripts/agents/generate.mjs --dry-run  count and print, write nothing
  *
- * Run by hand or from a scheduled job on Tom's Mac (it needs the `gh` CLI signed in and the local
- * clones below), then commit the file. The build drops the line once the window is more than 14 days old.
+ * Run by hand or from a scheduled job on Tom's Mac (it needs the `gh` CLI signed in), then commit the
+ * file. The build drops the line once the window is more than 14 days old.
+ *
+ * Which repositories to count is local configuration, never part of this public repository: a JSON file
+ * at $AGENTS_REPOS_FILE, or ~/.config/tommurton-site/agents-repos.json, shaped
+ *   { "repositories": ["owner/name", ...], "clones": ["/absolute/path/to/a/clone", ...] }
+ * ("clones" are resolved to their GitHub origin; either list may be omitted). If the file is missing or
+ * unreadable the script exits non-zero and leaves the output alone.
  *
  * The output is public and some of these repositories are private, so the file holds only counts,
  * dates and a sentence about the method: never a title, a branch name or a repository name. If any
@@ -16,13 +22,12 @@
  * would be worse than no line.
  */
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-/** The fixed allowlist: one repository by name, and the GitHub repositories behind these local clones. */
-const REPOSITORIES = ["tom-murton/marketing-content-engine"];
-const CLONES = ["fold", "tachoclear", "weevolve-site", "PAT-Log-Book", "levelbest", "cutroof", "Lightscout-site", "personal-cv", "app-monitor", "rest-rise", "ringbloom"].map((name) => `/Users/studio/GitHub/${name}`);
+const CONFIG = process.env.AGENTS_REPOS_FILE || join(homedir(), ".config/tommurton-site/agents-repos.json");
 
 const DAYS = 7;
 const ZONE = "Europe/London";
@@ -42,8 +47,19 @@ function slug(remote) {
   return `${m[1]}/${m[2]}`;
 }
 
+/** The local allowlist, or an error that does not print the file's contents. */
+function loadConfig() {
+  let raw;
+  try { raw = JSON.parse(readFileSync(CONFIG, "utf8")); } catch { throw new Error("the repository list is missing or unreadable (set AGENTS_REPOS_FILE, or create the default file described at the top of this script)"); }
+  const list = (v) => (v === undefined ? [] : Array.isArray(v) && v.every((x) => typeof x === "string" && x) ? v : null);
+  const repositories = list(raw?.repositories), clones = list(raw?.clones);
+  if (!repositories || !clones || repositories.length + clones.length === 0) throw new Error("the repository list has the wrong shape or is empty");
+  return { repositories, clones };
+}
+
 try {
-  const repositories = [...new Set([...REPOSITORIES, ...CLONES.map((path) => slug(run("git", ["-C", path, "remote", "get-url", "origin"])))].map((r) => r.toLowerCase()))];
+  const config = loadConfig();
+  const repositories = [...new Set([...config.repositories, ...config.clones.map((path) => slug(run("git", ["-C", path, "remote", "get-url", "origin"])))].map((r) => r.toLowerCase()))];
 
   // The last seven full days in London: the window ends yesterday.
   const to = addDays(londonDay(new Date()), -1);
@@ -67,7 +83,7 @@ try {
     to,
     merged,
     repositories: active,
-    method: `Pull requests merged on GitHub between ${from} and ${to} inclusive (${DAYS} full days, ${ZONE}), counted with "gh pr list --state merged" across a fixed allowlist of ${repositories.length} repositories. "repositories" is how many of them had at least one. Merged changes are counted whoever or whatever wrote them.`,
+    method: `Pull requests merged on GitHub between ${from} and ${to} inclusive (${DAYS} full days, ${ZONE}), counted with "gh pr list --state merged" across a fixed list of ${repositories.length} repositories. "repositories" is how many of them had at least one. Merged changes are counted whoever or whatever wrote them.`,
   };
   const json = `${JSON.stringify(data, null, 2)}\n`;
   if (dryRun) process.stdout.write(json);

@@ -111,7 +111,8 @@ function wroteLink(c: SiteContent, sheet = true) {
 }
 function statusFacts(c: SiteContent, sheet = true) {
   const shipped = shippedLink(c), wrote = wroteLink(c, sheet);
-  return `${shipped ? `<span title="From the App Store, read ${esc(c.storeChecked)}"><b>Shipped</b>${shipped}</span>` : ""}
+  const read = shortDate(c.merged.shipped?.checked);
+  return `${shipped ? `<span${read ? ` title="From the App Store, read ${esc(read)}"` : ""}><b>Shipped</b>${shipped}</span>` : ""}
     ${wrote ? `<span><b>Wrote</b>${wrote}</span>` : ""}`;
 }
 
@@ -139,7 +140,7 @@ function agentsLine(c: SiteContent) {
   if (!a || a.merged < 1 || a.repositories < 1) return "";
   const days = Math.round((Date.parse(a.to) - Date.parse(a.from)) / 86400000) + 1;
   const text = `${a.merged} ${a.merged === 1 ? "change" : "changes"} merged across ${a.repositories} ${a.repositories === 1 ? "repository" : "repositories"} in the ${days} days to ${shortDate(a.to)}`;
-  return `<p class="facts mono agents"><a href="/#about" data-sheet="about"><b>Agents</b> ${esc(text)}</a></p>`;
+  return `<p class="facts mono agents" data-to="${esc(a.to)}"><a href="/#about" data-sheet="about"><b>Agents</b> ${esc(text)}</a></p>`;
 }
 
 function homeTitle(c: SiteContent, opts: { sub?: boolean; heading?: string } = {}) {
@@ -154,18 +155,18 @@ function homeTitle(c: SiteContent, opts: { sub?: boolean; heading?: string } = {
   </section>`;
 }
 
-/** "Store facts checked 5 Dec 2026", for rows whose fact line came from the App Store lookup. */
-export function checkedLine(row: Row, checked: string) {
-  return row.storeFact && checked ? `<p class="facts mono checked">Store facts checked ${esc(checked)}</p>` : "";
+/** "Store facts checked 5 Dec 2026", from the row's own listing date, for rows whose fact line came from the App Store. */
+export function checkedLine(row: Row) {
+  return row.storeFact && row.checked ? `<p class="facts mono checked">Store facts checked ${esc(shortDate(row.checked))}</p>` : "";
 }
 
-export function worldTitle(row: Row, checked = "") {
+export function worldTitle(row: Row) {
   const links = [
     row.site ? `<a href="${esc(row.site.href)}">${esc(row.site.label)} ↗</a>` : "",
     row.story ? `<a href="/writing/${esc(row.story)}" data-sheet="story-${esc(row.story)}">Read the story →</a>` : "",
   ].join("");
   const world = worlds.find((w) => w.slug === row.slug);
-  return `<p class="eyebrow mono">${esc(row.no)} / ${esc(row.kind)} · ${esc(row.year)}</p><h1 class="h1"${row.tokens.titleStyle ? ` style="${esc(row.tokens.titleStyle)}"` : ""}>${esc(row.name)}</h1><p class="lede">${esc(row.line)}</p><p class="facts mono">${esc(row.fact)}</p>${checkedLine(row, checked)}${row.note ? `<p class="note">${esc(row.note)}</p>` : ""}<p class="links">${links}</p>${world?.still ? `<figure class="still"><img src="${esc(world.still.src)}" width="96" height="96" alt="${esc(world.still.alt)}"></figure>` : ""}`;
+  return `<p class="eyebrow mono">${esc(row.no)} / ${esc(row.kind)} · ${esc(row.year)}</p><h1 class="h1"${row.tokens.titleStyle ? ` style="${esc(row.tokens.titleStyle)}"` : ""}>${esc(row.name)}</h1><p class="lede">${esc(row.line)}</p><p class="facts mono">${esc(row.fact)}</p>${checkedLine(row)}${row.note ? `<p class="note">${esc(row.note)}</p>` : ""}<p class="links">${links}</p>${world?.still ? `<figure class="still"><img src="${esc(world.still.src)}" width="96" height="96" alt="${esc(world.still.alt)}"></figure>` : ""}`;
 }
 
 function rowLink(r: Row) {
@@ -268,9 +269,8 @@ function stageData(c: SiteContent, page: { world: string; sheet?: string }) {
     sheet: page.sheet ?? "",
     tokens: Object.fromEntries([["orbit", orbitTokens], ...c.merged.rows.map((r) => [r.slug, r.tokens])]),
     store: c.store,
-    checked: c.storeChecked,
     wrote: c.merged.wrote?.slug ?? "",
-    rows: Object.fromEntries(c.merged.rows.map((r) => [r.slug, { fact: r.fact, storeFact: r.storeFact, note: r.note, site: r.site, story: r.story }])),
+    rows: Object.fromEntries(c.merged.rows.map((r) => [r.slug, { fact: r.fact, storeFact: r.storeFact, checked: shortDate(r.checked), note: r.note, site: r.site, story: r.story }])),
     worlds: worlds.map(({ tokens: _t, still: _s, ...w }) => w),
     games: benchmarkGames,
     sanity: { projectId: "jbch6ec7", dataset: "production" },
@@ -294,7 +294,7 @@ export function renderStagePage(c: SiteContent, css: string, page: StagePage) {
   const tokens = row?.tokens ?? orbitTokens;
   const own = page.sheet === "writing" ? writingSheet(c, true) : page.sheet === "talks" ? talksSheet(c, true) : page.sheet === "story" && page.story ? storySheet(c, page.story, true) : "";
   let title: string;
-  if (page.title === "world" && row) title = `<section class="title" id="title">${worldTitle(row, c.storeChecked)}</section>`;
+  if (page.title === "world" && row) title = `<section class="title" id="title">${worldTitle(row)}</section>`;
   else if (page.title === "projects") {
     const p = c.content.collections.projects;
     title = `<section class="title" id="title"><p class="eyebrow mono">${esc(p.eyebrow)}</p><h1 class="h1">${esc(p.title)}</h1><p class="lede">${esc(p.description)}</p>${phoneFacts(c)}</section>`;
