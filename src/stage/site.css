@@ -214,9 +214,13 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--hand);outline-offs
 
 /* ---------- 3 · marketing ---------- */
 .mkt-ch{border-top:1px solid var(--rule-d)}
-.films{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:clamp(24px,3vw,44px);align-items:start;margin-top:clamp(36px,4.5vw,56px)}
+.mkt.has-films{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:40px clamp(32px,5vw,80px);align-items:start}
+.mkt.has-films .say{max-width:22em}
+.films{display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,clamp(240px,23vw,340px)));gap:clamp(20px,2.4vw,36px);align-items:start;margin-top:clamp(28px,3vw,40px)}
+.films.n3{--n:3}
+@media (max-width:1100px){.mkt.has-films{grid-template-columns:minmax(0,1fr)}.mkt.has-films .say{max-width:30em}.films{margin-top:0}}
+@media (max-width:700px){.films,.films.n3{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.film figcaption{font-size:.9rem}}
 .film video{display:block;width:100%;height:auto;background:#000;border-radius:6px;border:1px solid var(--rule-d)}
-.film.tall video{max-height:80vh;width:auto;max-width:100%;margin-inline:auto}
 .film figcaption{margin-top:12px;max-width:34em;font-size:1rem;line-height:1.45;color:var(--chalk-2)}
 
 /* ---------- 3 · how I build them ---------- */

@@ -20,4 +20,15 @@ export interface Film {
   label: string;
 }
 
-export const films: Film[] = [];
+export const films: Film[] = [
+  {
+    src: "/films/lightscout-where-is-this.mp4", poster: "/films/lightscout-where-is-this.jpg", width: 720, height: 1280,
+    label: "LightScout film: where is this?",
+    caption: "LightScout, November 2026. A guess-the-place quiz in motion graphics over a licensed photo of a Brooklyn street, made with code in HyperFrames. A real screen recording of the app gives the answer.",
+  },
+  {
+    src: "/films/lightscout-the-light-moves.mp4", poster: "/films/lightscout-the-light-moves.jpg", width: 720, height: 1280,
+    label: "LightScout film: the light moves",
+    caption: "LightScout, November 2026. A paper-style pier and bridge I built in Blender with Python, going from flat midday light to golden hour, beside a real LightScout screen.",
+  },
+];

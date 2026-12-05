@@ -454,11 +454,13 @@ export function marketingChapter(list: Film[] = films) {
   return `<section class="dark chapter mkt-ch" id="marketing" aria-labelledby="marketing-h">
   <div class="wrap">
     <p class="chead mono"><b>03</b></p>
-    <h2 class="h2" id="marketing-h">Marketing</h2>
-    <p class="say">${esc(MARKETING_SAY)}</p>
-    ${list.length ? `<div class="films n${list.length}">
+    <div class="mkt${list.length ? " has-films" : ""}">
+      <div><h2 class="h2" id="marketing-h">Marketing</h2>
+      <p class="say">${esc(MARKETING_SAY)}</p></div>
+      ${list.length ? `<div class="films n${list.length}">
       ${list.map(filmFigure).join("\n      ")}
-    </div>` : ""}
+      </div>` : ""}
+    </div>
   </div>
 </section>`;
 }
