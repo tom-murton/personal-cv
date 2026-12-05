@@ -242,7 +242,7 @@ function aboutSheet(c: SiteContent) {
     <h2 id="about-h">${esc(c.about.title)}</h2>
     <p>${esc(c.about.body)}</p>
     <p>${esc(madeLine)}</p>
-    ${c.liveCount > 0 ? `<p class="facts mono">${esc(liveLine(c.liveCount))}, published as <a href="https://weevolve.app/">WeEvolve ↗</a></p>` : ""}
+    ${c.liveCount > 0 ? `<p class="facts mono">${esc(liveLine(c.liveCount))} · their home is <a href="https://weevolve.app/">WeEvolve ↗</a></p>` : ""}
     ${(hasTalks(c) ? [] : c.merged.talks).map((t) => `<p class="facts mono"><b>Spoken</b> ${esc(t.event)}, ${esc(monthYear(t.date))} · <a href="${esc(t.href)}">${esc(t.title)} ↗</a></p>`).join("\n    ")}
     <p>${links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(" · ")}</p>
   </section>`;
