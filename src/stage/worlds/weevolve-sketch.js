@@ -7,7 +7,7 @@ def = ({
   scene: function () {
     var B = [['work', '#1e5f8a', 240, [['tachoclear', 140, 240], ['patbook', 240, 150], ['cutroof', 340, 240]]],
              ['life', '#27774a', 500, [['level-best', 410, 150], ['lightscout', 500, 70], ['rest-rise', 590, 150]]],
-             ['play', '#bf4124', 760, [['ringbloom', 660, 240], ['warden', 760, 150], ['brinkball', 860, 240]]]];
+             ['play', '#bf4124', 760, [['ringbloom', 660, 240], ['warden', 760, 150], ['brinkball', 860, 240], ['come-bye', 876, 128]]]];
     var s = '<path class="we-p" d="M500 560 L500 420" fill="none" stroke="#17332b" stroke-width="14" stroke-linecap="round"/>';
     B.forEach(function (b, bi) {
       s += '<path class="we-p" data-o="' + (1 + bi * .25) + '" d="M500 420 C500 360 ' + b[2] + ' 380 ' + b[2] + ' 310" fill="none" stroke="' + b[1] + '" stroke-width="11" stroke-linecap="round"/>';

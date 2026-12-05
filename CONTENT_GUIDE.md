@@ -4,11 +4,19 @@ The public site is one stage and one index (November 2026 redesign). Its normal 
 
 ## What the Studio still controls, and what it no longer does
 
-Still editable and used: project names, kinds, years and summaries (the index line), project links, the hero eyebrow, headline, accent and introduction, the homepage writing, talks and about section titles and the about text, stories and their bodies, articles, talks, the CV and collection order for writing, talks and the CV.
+Still editable and used: project names, kinds, years and summaries (the index line), project links, the hero headline, accent and introduction, the homepage writing, talks and about section titles and the about text, stories and their bodies, articles, talks, the CV and collection order for writing, talks and the CV.
 
 No longer used by the public site: theme colours, type scale, density, card height, corners, grid gaps, hero backdrop, motion, homepage project rows and artwork presets. The index order, each world's colours and type, captions and links live in `src/content/worlds.ts`. A project's status and fact line come from the App Store lookup at build whenever the project has a listing, whatever the CMS says.
 
-TachoClear, CutRoof, PAT Logbook and WeEvolve are not yet Sanity records; their copy is in `src/content/worlds.ts` (`fallback`). Once a Sanity project with the same slug is published and added to the projects collection, Sanity's copy wins.
+Fixed in code since the December 2026 refresh, whatever the Studio says:
+
+- The role under the name ("Product manager") is set in `scripts/site/render.ts` (`role`), for the stage and the CV. The Studio's descriptor is not shown.
+- Home's eyebrow is generated at build: the number of those listings this build's App Store lookup returned (if the lookup fails there is no current count: home keeps the Studio's eyebrow and About omits the line), followed by "built and run with AI agents". The Studio's hero eyebrow is no longer shown on the public site, and the client refresh leaves the generated one alone.
+- Home's "Agents" line comes from `src/content/generated/agents.json` (see `AGENTS.md`), not from Sanity. The repositories it counts live in a local config file, not in this repo (see `AGENTS.md`).
+- About gains generated fact lines under Tom's text: the live count with a link to WeEvolve, and, while there is only one talk, a "Spoken" line from the talks collection. With one talk the Talks link is left out of the index and the CV bar; `/talks` still renders and stays in the sitemap. A second talk brings the link and the sheet back.
+- Each project page whose fact line comes from the App Store shows "Store facts checked" with the date its own listing was last returned by a lookup; a listing a lookup did not return keeps its old facts and old date.
+
+TachoClear, CutRoof, PAT Logbook, Come Bye and WeEvolve are not yet Sanity records; their copy is in `src/content/worlds.ts` (`fallback`). Once a Sanity project with the same slug is published and added to the projects collection, Sanity's copy wins.
 
 ## Start the site and admin
 
@@ -61,7 +69,7 @@ The import currently prepares 31 deterministically named portfolio documents. It
 
 ### Homepage
 
-The homepage is the stage; its project order is set in `src/content/worlds.ts`, not in Sanity. In **Homepage** only the hero eyebrow, headline, accent and introduction, and the writing, talks and about titles and text still apply. Section order, visibility, featured items and project rows (with their row presets) no longer change the public site.
+The homepage is the stage; its project order is set in `src/content/worlds.ts`, not in Sanity. In **Homepage** only the hero headline, accent and introduction (the eyebrow is generated at build), and the writing, talks and about titles and text still apply. Section order, visibility, featured items and project rows (with their row presets) no longer change the public site.
 
 ### Projects, writing, talks and CV
 
@@ -79,16 +87,16 @@ New projects can use an uploaded image with a focal point and accessibility desc
 
 Open **Site settings & appearance** to edit:
 
-- name, descriptor and homepage hero copy;
+- name and homepage hero headline, accent and introduction (the descriptor and the hero eyebrow are no longer shown: see "Fixed in code" above);
 - primary navigation and social links, including their order;
-Of the Studio's other appearance controls (background, surface, text, accent and divider colours, type scale, density, card height, corners, grid gap, hero backdrop and motion intensity), none changes the public site any more. They are kept for the archived `/designs` studies and for recovery. Only name, descriptor, hero copy, navigation and social links apply.
+Of the Studio's other appearance controls (background, surface, text, accent and divider colours, type scale, density, card height, corners, grid gap, hero backdrop and motion intensity), none changes the public site any more. They are kept for the archived `/designs` studies and for recovery. Only name, the hero headline, accent and introduction, navigation and social links apply.
 
 ## Publishing behaviour
 
 Sanity keeps drafts until **Publish** is pressed. A published edit to the project index or the story list appears after a reload, through the client refresh from Sanity's CDN (`src/stage/refresh.js`). Story bodies, talks, the CV and any brand-new `/writing/<slug>` page appear at the next deploy. The refresh also needs the page's origin in the Sanity project's CORS origins, so it does nothing on previews and local builds. The public site is static HTML, so the Studio's Presentation view does not show unpublished draft text.
 
 `npm run cms:publish:worlds` prints the changes that would bring the project records in line with
-the ten worlds; `npm run cms:publish:worlds:apply` publishes them (see `DEPLOYMENT.md`).
+the ten worlds of the November 2026 build; `npm run cms:publish:worlds:apply` publishes them (see `DEPLOYMENT.md`). Come Bye, added in December, is not in that script: its copy lives in `src/content/worlds.ts`.
 
 ## Local fallback
 

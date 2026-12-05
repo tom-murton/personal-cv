@@ -8,13 +8,13 @@
  *
  * content: { hero, projects[], writing[], talks[] } in the shape of src/content/types.ts
  * worlds:  the records in src/content/worlds.ts (order, notes, links, fallbacks, App Store ids)
- * store:   { [appStoreId]: { version, versionDate, firstReleased } } from the build's App Store lookup
+ * store:   { [appStoreId]: { version, versionDate, firstReleased, checked } } from the build's App Store lookup; each listing carries its own checked date
  *
  * Rules:
- * - The index order and the ten rows come from the world records; a row missing from Sanity uses
- *   its record's fallback copy, so the four new rows survive until Tom publishes them.
+ * - The index order and its rows come from the world records; a row missing from Sanity uses
+ *   its record's fallback copy, so the rows that exist only here survive until Tom publishes them.
  * - A project whose App Store listing the lookup returned is Live with that version and date,
- *   whatever the CMS says.
+ *   whatever the CMS says. Such a row is marked storeFact, so its page can say when the facts were read.
  * - The headline keeps its comma and a typographic apostrophe.
  */
 
@@ -60,13 +60,20 @@ export function merge(content, worlds, store, games) {
     const listing = w.appStoreId && store[w.appStoreId];
     let status = (p && p.status) || f.status || "";
     let fact = w.fact || "";
+    let storeFact = Boolean(listing);
+    let checked = listing ? listing.checked || "" : "";
     if (listing) {
       status = "Live";
       fact = `${w.factPrefix || "Live on the App Store"} · v${listing.version} · first released ${shortDate(listing.firstReleased)}`;
     }
     if (w.slug === "gaming-benchmark" && games) {
-      const live = games.filter((g) => store[g.appStoreId]).map((g) => `${g.name} ${store[g.appStoreId].version}`);
+      const liveGames = games.filter((g) => store[g.appStoreId]);
+      const live = liveGames.map((g) => `${g.name} ${store[g.appStoreId].version}`);
+      // The oldest of the listings behind the line, so the date never claims more than every one of them was read.
+      const dates = liveGames.map((g) => store[g.appStoreId].checked || "");
+      checked = dates.every(Boolean) ? dates.sort()[0] : "";
       fact = live.length ? `${status || "Running"} · ${live.join(" and ")} ${live.length > 1 ? "are" : "is"} live on the App Store` : fact;
+      storeFact = live.length > 0;
     }
     // A Sanity link to this site's own retired Level Best pages is replaced by the record's live product link.
     const sanityLink = p && p.href && /^https?:\/\//.test(p.href) ? { href: p.href, label: p.hrefLabel || w.site?.label } : null;
@@ -80,6 +87,8 @@ export function merge(content, worlds, store, games) {
       status,
       line: (p && p.summary) || f.line || "",
       fact,
+      storeFact,
+      checked: storeFact ? checked : "",
       note: w.note || "",
       site: site ? { href: site.href, label: site.label } : null,
       story: storyFor.get(w.slug) || "",
@@ -103,7 +112,7 @@ export function merge(content, worlds, store, games) {
     stories: stories.map((s) => ({ slug: s.id, title: s.title, description: s.description, date: s.date, project: s.projectId || "", projectName: s.projectName || "" })),
     articles: external.map((a) => ({ title: a.title, description: a.description, date: a.date, href: a.link || "" })),
     talks: (content.talks || []).map((t) => ({ title: t.title, event: t.event, description: t.description, date: t.date, href: t.link })),
-    shipped: latestRow ? { name: latestRow.name, version: store[latest.appStoreId].version, date: shortDate(store[latest.appStoreId].versionDate), href: latestRow.site?.href || "" } : null,
+    shipped: latestRow ? { name: latestRow.name, version: store[latest.appStoreId].version, date: shortDate(store[latest.appStoreId].versionDate), checked: store[latest.appStoreId].checked || "", href: latestRow.site?.href || "" } : null,
     wrote: stories[0] ? { title: stories[0].title, date: shortDate(stories[0].date), slug: stories[0].id } : null,
   };
 }

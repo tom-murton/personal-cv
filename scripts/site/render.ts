@@ -6,9 +6,11 @@
 import type { ArticleBlock, Experience, WritingItem } from "../../src/content/types";
 import { benchmarkGames, madeLine, orbitTokens, worlds, xLink, type WorldTokens } from "../../src/content/worlds";
 import { isoDate, shortDate } from "../../src/stage/merge.js";
-import type { SiteContent } from "./content";
+import { liveLine, type SiteContent } from "./content";
 
 export const origin = "https://tommurton.com";
+/** The role under the name, on the stage and the CV. Fixed here, not read from the CMS (CONTENT_GUIDE.md). */
+export const role = "Product manager";
 type Row = SiteContent["merged"]["rows"][number];
 
 export function esc(value: unknown) {
@@ -87,21 +89,58 @@ ${(meta.jsonLd ?? []).map((ld) => `<script type="application/ld+json">${JSON.str
 </head>`;
 }
 
+/** A title cut at a word boundary to fit a fact line; the link carries the full title. */
+export function shortTitle(title: string, max = 40) {
+  if (title.length <= max) return title;
+  const cut = title.slice(0, max + 1);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > 12 ? cut.slice(0, at) : title.slice(0, max)).replace(/[\s,;:.\u2013\u2014-]+$/, "")}…`;
+}
+
+/** The newest App Store release and Tom's newest story, as two links. On the stage the story link opens in place (data-sheet). */
+function shippedLink(c: SiteContent) {
+  const s = c.merged.shipped;
+  return s ? `<a href="${esc(s.href)}">${esc(s.name)} ${esc(s.version)}</a>, ${esc(s.date)}` : "";
+}
+function wroteLink(c: SiteContent, sheet = true) {
+  const w = c.merged.wrote;
+  if (!w) return "";
+  const short = shortTitle(w.title);
+  const full = short === w.title ? "" : ` title="${esc(w.title)}" aria-label="${esc(w.title)}"`;
+  return `<a href="/writing/${esc(w.slug)}"${sheet ? ` data-sheet="story-${esc(w.slug)}"` : ""}${full}>${esc(short)}</a>, ${esc(w.date)}`;
+}
+function statusFacts(c: SiteContent, sheet = true) {
+  const shipped = shippedLink(c), wrote = wroteLink(c, sheet);
+  const read = shortDate(c.merged.shipped?.checked);
+  return `${shipped ? `<span${read ? ` title="From the App Store, read ${esc(read)}"` : ""}><b>Shipped</b>${shipped}</span>` : ""}
+    ${wrote ? `<span><b>Wrote</b>${wrote}</span>` : ""}`;
+}
+
 function bar(c: SiteContent) {
-  const { shipped, wrote } = c.merged;
   return `<header class="bar">
-  <a class="name" href="/" data-world="orbit">Tom Murton <span>Makes things</span></a>
+  <a class="name" href="/" data-world="orbit">Tom Murton <span>${esc(role)}</span></a>
   <p class="status mono">
     <span><b>London</b><time id="clock">GMT</time></span>
-    ${shipped ? `<span title="From the App Store, read when this page was built (${new Date().toISOString().slice(0, 10)})"><b>Shipped</b><a href="${esc(shipped.href)}">${esc(shipped.name)} ${esc(shipped.version)}</a>, ${esc(shipped.date)}</span>` : ""}
-    ${wrote ? `<span><b>Wrote</b><a href="/writing/${esc(wrote.slug)}" data-sheet="story-${esc(wrote.slug)}">${esc(wrote.title)}</a>, ${esc(wrote.date)}</span>` : ""}
+    ${statusFacts(c)}
   </p>
 </header>`;
 }
 
 function phoneFacts(c: SiteContent) {
-  const { shipped, wrote } = c.merged;
-  return `<p class="facts mono phone-facts">${shipped ? `Shipped <a href="${esc(shipped.href)}">${esc(shipped.name)} ${esc(shipped.version)}</a>, ${esc(shipped.date)}` : ""}${shipped && wrote ? "<br>" : ""}${wrote ? `Wrote <a href="/writing/${esc(wrote.slug)}" data-sheet="story-${esc(wrote.slug)}">${esc(wrote.title)}</a>, ${esc(wrote.date)}` : ""}</p>`;
+  const shipped = shippedLink(c), wrote = wroteLink(c);
+  return `<p class="facts mono phone-facts">${shipped ? `<b>Shipped</b> ${shipped}` : ""}${shipped && wrote ? "<br>" : ""}${wrote ? `<b>Wrote</b> ${wrote}` : ""}</p>`;
+}
+
+/**
+ * "Agents  31 changes merged across 10 repositories in the 7 days to 4 Dec 2026", from the committed
+ * src/content/generated/agents.json. Empty when the build dropped the figures (missing, malformed or stale).
+ */
+function agentsLine(c: SiteContent) {
+  const a = c.agents;
+  if (!a || a.merged < 1 || a.repositories < 1) return "";
+  const days = Math.round((Date.parse(a.to) - Date.parse(a.from)) / 86400000) + 1;
+  const text = `${a.merged} ${a.merged === 1 ? "change" : "changes"} merged across ${a.repositories} ${a.repositories === 1 ? "repository" : "repositories"} in the ${days} days to ${shortDate(a.to)}`;
+  return `<p class="facts mono agents" data-to="${esc(a.to)}"><a href="/#about" data-sheet="about"><b>Agents</b> ${esc(text)}</a></p>`;
 }
 
 function homeTitle(c: SiteContent, opts: { sub?: boolean; heading?: string } = {}) {
@@ -112,7 +151,13 @@ function homeTitle(c: SiteContent, opts: { sub?: boolean; heading?: string } = {
     <${tag} class="h1">${esc(h.title)} <em>${esc(h.accent)}</em></${tag}>
     <p class="lede">${esc(h.intro)}</p>
     ${phoneFacts(c)}
+    ${agentsLine(c)}
   </section>`;
+}
+
+/** "Store facts checked 5 Dec 2026", from the row's own listing date, for rows whose fact line came from the App Store. */
+export function checkedLine(row: Row) {
+  return row.storeFact && row.checked ? `<p class="facts mono checked">Store facts checked ${esc(shortDate(row.checked))}</p>` : "";
 }
 
 export function worldTitle(row: Row) {
@@ -121,11 +166,21 @@ export function worldTitle(row: Row) {
     row.story ? `<a href="/writing/${esc(row.story)}" data-sheet="story-${esc(row.story)}">Read the story →</a>` : "",
   ].join("");
   const world = worlds.find((w) => w.slug === row.slug);
-  return `<p class="eyebrow mono">${esc(row.no)} / ${esc(row.kind)} · ${esc(row.year)}</p><h1 class="h1"${row.tokens.titleStyle ? ` style="${esc(row.tokens.titleStyle)}"` : ""}>${esc(row.name)}</h1><p class="lede">${esc(row.line)}</p><p class="facts mono">${esc(row.fact)}</p>${row.note ? `<p class="note">${esc(row.note)}</p>` : ""}<p class="links">${links}</p>${world?.still ? `<figure class="still"><img src="${esc(world.still.src)}" width="96" height="96" alt="${esc(world.still.alt)}"></figure>` : ""}`;
+  return `<p class="eyebrow mono">${esc(row.no)} / ${esc(row.kind)} · ${esc(row.year)}</p><h1 class="h1"${row.tokens.titleStyle ? ` style="${esc(row.tokens.titleStyle)}"` : ""}>${esc(row.name)}</h1><p class="lede">${esc(row.line)}</p><p class="facts mono">${esc(row.fact)}</p>${checkedLine(row)}${row.note ? `<p class="note">${esc(row.note)}</p>` : ""}<p class="links">${links}</p>${world?.still ? `<figure class="still"><img src="${esc(world.still.src)}" width="96" height="96" alt="${esc(world.still.alt)}"></figure>` : ""}`;
 }
 
 function rowLink(r: Row) {
   return `<li><a class="row" href="/projects/${esc(r.slug)}" data-world="${esc(r.slug)}"><span class="n">${esc(r.no)}</span><span class="nm">${esc(r.name)}</span><span class="kd">${esc(r.kind)}</span><span class="yr">${esc(r.year)}</span><span class="st">${esc(r.status)}</span></a><p class="line">${esc(r.line)}</p></li>`;
+}
+
+/** Talks earn their own row and sheet from the second talk; with one, About carries it as "Spoken" and /talks still renders. */
+function hasTalks(c: SiteContent) { return c.merged.talks.length > 1; }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "June 2025" or "2025-06-10" -> "Jun 2025"; anything else is returned as given. */
+function monthYear(value: string) {
+  const m = /^(\d{4})-(\d{2})/.exec(isoDate(value));
+  return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : value;
 }
 
 function index(c: SiteContent, heading = "Index") {
@@ -137,13 +192,13 @@ function index(c: SiteContent, heading = "Index") {
       <li class="row-home"><a class="row" href="/" data-world="orbit"><span class="n">00</span><span class="nm">Home</span><span class="kd">Orbit</span><span class="yr"></span><span class="st">Home</span></a></li>
       ${m.rows.map(rowLink).join("\n      ")}
     </ol>
+    </div>
     <ul class="more">
       <li><a class="row" href="/writing" data-sheet="writing"><span class="n">W</span><span class="nm">Writing</span><span class="kd">${m.stories.length} build stories</span><span class="yr">${m.stories.length}</span><span class="st">Open</span></a></li>
-      <li><a class="row" href="/talks" data-sheet="talks"><span class="n">T</span><span class="nm">Talks</span><span class="kd">${esc(m.talks[0]?.event ?? "")}</span><span class="yr">${m.talks.length}</span><span class="st">Open</span></a></li>
-      <li><a class="row" href="/#about" data-sheet="about"><span class="n">A</span><span class="nm">About</span><span class="kd">Product lead</span><span class="yr"></span><span class="st">Open</span></a></li>
+      ${hasTalks(c) ? `<li><a class="row" href="/talks" data-sheet="talks"><span class="n">T</span><span class="nm">Talks</span><span class="kd">${esc(m.talks[0]?.event ?? "")}</span><span class="yr">${m.talks.length}</span><span class="st">Open</span></a></li>` : ""}
+      <li><a class="row" href="/#about" data-sheet="about"><span class="n">A</span><span class="nm">About</span><span class="kd">${esc(role)}</span><span class="yr"></span><span class="st">Open</span></a></li>
       <li><a class="row" href="/cv"><span class="n">CV</span><span class="nm">CV ↗</span><span class="kd">Plain and printable</span><span class="yr"></span><span class="st">Open</span></a></li>
     </ul>
-    </div>
     <p class="hint mono" aria-hidden="true">← → · 1 to 0 · H home · drag the dot</p>
   </nav>`;
 }
@@ -188,6 +243,8 @@ function aboutSheet(c: SiteContent) {
     <h2 id="about-h">${esc(c.about.title)}</h2>
     <p>${esc(c.about.body)}</p>
     <p>${esc(madeLine)}</p>
+    ${c.liveCount > 0 ? `<p class="facts mono">${esc(liveLine(c.liveCount))} · their home is <a href="https://weevolve.app/">WeEvolve ↗</a></p>` : ""}
+    ${(hasTalks(c) ? [] : c.merged.talks).map((t) => `<p class="facts mono"><b>Spoken</b> ${esc(t.event)}, ${esc(monthYear(t.date))} · <a href="${esc(t.href)}">${esc(t.title)} ↗</a></p>`).join("\n    ")}
     <p>${links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(" · ")}</p>
   </section>`;
 }
@@ -213,7 +270,7 @@ function stageData(c: SiteContent, page: { world: string; sheet?: string }) {
     tokens: Object.fromEntries([["orbit", orbitTokens], ...c.merged.rows.map((r) => [r.slug, r.tokens])]),
     store: c.store,
     wrote: c.merged.wrote?.slug ?? "",
-    rows: Object.fromEntries(c.merged.rows.map((r) => [r.slug, { fact: r.fact, note: r.note, site: r.site, story: r.story }])),
+    rows: Object.fromEntries(c.merged.rows.map((r) => [r.slug, { fact: r.fact, storeFact: r.storeFact, checked: shortDate(r.checked), note: r.note, site: r.site, story: r.story }])),
     worlds: worlds.map(({ tokens: _t, still: _s, ...w }) => w),
     games: benchmarkGames,
     sanity: { projectId: "jbch6ec7", dataset: "production" },
@@ -242,7 +299,7 @@ export function renderStagePage(c: SiteContent, css: string, page: StagePage) {
     const p = c.content.collections.projects;
     title = `<section class="title" id="title"><p class="eyebrow mono">${esc(p.eyebrow)}</p><h1 class="h1">${esc(p.title)}</h1><p class="lede">${esc(p.description)}</p>${phoneFacts(c)}</section>`;
   } else title = homeTitle(c, { sub: Boolean(page.sheet) });
-  const others = [page.sheet === "writing" ? "" : writingSheet(c, false), page.sheet === "talks" ? "" : talksSheet(c, false), aboutSheet(c)].join("\n  ");
+  const others = [page.sheet === "writing" ? "" : writingSheet(c, false), page.sheet === "talks" || !hasTalks(c) ? "" : talksSheet(c, false), aboutSheet(c)].join("\n  ");
   return `${head(page.meta, css, tokens)}
 <body${page.world !== "orbit" ? ` data-world="${esc(page.world)}"` : ""}>
 ${boot}
@@ -253,7 +310,6 @@ ${bar(c)}
   ${title}
   ${`<template id="home-title">${homeTitle(c).replace(/^<section[^>]*>|<\/section>$/g, "")}</template>`}
   ${index(c)}
-  <p class="made mono">${esc(madeLine)}</p>
   ${others}
   <div class="stage" style="background:${tokens.bg}"></div>
   <div class="dot" id="dot" aria-hidden="true"></div>
@@ -287,7 +343,13 @@ export function renderCv(c: SiteContent, cvCss: string) {
   const social = c.content.site.socialLinks.filter((s) => /linkedin|github/i.test(s.href));
   return `${head({ path: "/cv", title: "CV", description: cv.description }, cvCss, orbitTokens)}
 <body class="cv">
-<header class="cv-bar"><a class="name" href="/">Tom Murton <span>Makes things</span></a><nav aria-label="Site"><a href="/projects">Projects</a> <a href="/writing">Writing</a> <a href="/talks">Talks</a> <a href="/#about">About</a></nav></header>
+<header class="cv-bar">
+  <a class="name" href="/">Tom Murton <span>${esc(role)}</span></a>
+  <p class="status">
+    ${statusFacts(c, false)}
+  </p>
+  <nav aria-label="Site"><a href="/projects">Projects</a> <a href="/writing">Writing</a>${hasTalks(c) ? ' <a href="/talks">Talks</a>' : ""} <a href="/#about">About</a></nav>
+</header>
 <main class="cv-main">
   <p class="eyebrow">${esc(cv.eyebrow)}</p>
   <h1>${esc(cv.title)}</h1>

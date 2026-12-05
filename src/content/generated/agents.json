@@ -1,0 +1,8 @@
+{
+  "generated": "2026-12-05T13:42:41.925Z",
+  "from": "2026-11-28",
+  "to": "2026-12-04",
+  "merged": 127,
+  "repositories": 8,
+  "method": "Pull requests merged on GitHub between 2026-11-28 and 2026-12-04 inclusive (7 full days, Europe/London), counted with \"gh pr list --state merged\" across a fixed list of 12 repositories. \"repositories\" is how many of them had at least one. Merged changes are counted whoever or whatever wrote them."
+}

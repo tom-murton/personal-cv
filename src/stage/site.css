@@ -52,6 +52,11 @@ main{padding:0 var(--pad) 4rem}
 .title .h1 em{font-style:normal;color:var(--w-accent)}
 .title .lede{margin-top:1.4rem;font-size:clamp(1.05rem,1.5vw,1.3rem);line-height:1.4;max-width:34em;opacity:.9}
 .title .facts{margin-top:1rem;color:var(--w-dim)}
+.facts b{font-weight:500;color:var(--w-fg)}
+.title .facts+.checked{margin-top:.15rem}
+/* A 44px touch target at the 1.45 line height of .mono; the negative margins give the extra back so the layout does not move. */
+.agents a{color:inherit;text-decoration:none;display:inline-block;box-sizing:border-box;min-height:44px;padding:.84rem .75rem;margin:-.84rem -.75rem}
+.agents a:hover{text-decoration:underline}
 .phone-facts{display:none}
 .title .note{margin-top:.45rem;font-size:.86rem;line-height:1.4;max-width:38em;opacity:.84}
 .title .links{display:flex;flex-wrap:wrap;gap:.5rem 1.6rem;margin-top:1rem;font-weight:500}
@@ -67,7 +72,6 @@ main{padding:0 var(--pad) 4rem}
 .row:hover .nm{text-decoration:underline}
 .index .line{padding:0 0 .8rem 3.2rem;max-width:44em;opacity:.86;font-size:.98rem}
 .index .more{margin-top:2rem}
-.made{margin-top:2.5rem;max-width:36em;color:var(--w-dim);text-transform:none;letter-spacing:.01em;font-size:.82rem;line-height:1.5}
 .hint,.stage,.dot,.row-home{display:none}
 html.js .row-home{display:block}
 html:not(.js) .title[data-sub]{display:none}
@@ -78,6 +82,11 @@ html:not(.js) .title[data-sub]{display:none}
 .sheet ul,.sheet ol.prose-list{list-style:disc;padding-left:1.3em;margin-top:.9rem;max-width:40em}
 .sheet ol.prose-list{list-style:decimal}
 .sheet li{margin-top:.3rem}
+.sheet .facts{margin-top:.45rem;max-width:none;color:color-mix(in srgb,currentColor 70%,transparent)}
+.sheet p:not(.facts)+.facts{margin-top:1.4rem}
+.sheet .facts+p:not(.facts){margin-top:1.4rem}
+.sheet .facts b,.sheet .facts a{color:var(--w-fg)}
+html.js .sheet .facts b,html.js .sheet .facts a{color:#0d0e12}
 .sheet blockquote{margin:1.6rem 0;padding-left:1rem;border-left:3px solid currentColor;font:500 1.45rem/1.2 var(--sans);letter-spacing:-.025em}
 .sheet .stories{list-style:none;padding:0;max-width:none}
 .stories li{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding:.8rem 0;margin:0;display:grid;grid-template-columns:7.5rem minmax(0,1fr);gap:0 1rem}
@@ -100,6 +109,9 @@ html.js .title .still{display:none}
 .module-fit{position:absolute;left:50%;top:50%;transform-origin:50% 50%}
 /* Host sizing for sibling modules that take their size from the page around them (see build-report.md). */
 .module-root.tc-loop .tcl-verdict,.module-root.tc-loop .tcl-clocks{display:none}
+/* WeEvolve floods its whole page with a bough's colour; inside the scaled scene box that flood is cut short, so here the tree keeps its paper and ink. */
+.module-root.wel{--wel-fg:var(--wel-ink)!important;--wel-bg:var(--wel-paper)!important;--wel-accent:var(--wel-ink)!important;--wel-focus:var(--wel-ink)!important}
+.module-root.wel .wel-flood{display:none}
 html.js .dot{position:fixed;left:0;top:0;z-index:4;display:grid;place-items:center;will-change:transform;cursor:grab;touch-action:none;color:#fff;font:800 12px/1 var(--sans);letter-spacing:.06em;white-space:nowrap;overflow:visible;user-select:none;-webkit-user-select:none}
 .dot::after{content:"";position:absolute;inset:-14px;border-radius:50%}
 .dot:active{cursor:grabbing}
@@ -128,12 +140,15 @@ html.js .title{position:fixed;z-index:5;left:var(--pad);bottom:clamp(1.2rem,3.4v
 html.js .title .h1{font-size:clamp(2.8rem,min(7.2vw,11.4vh),6.6rem)}
 html.js .title .eyebrow{margin-bottom:.7rem}
 html.js .title .lede{margin-top:.9rem;max-width:32em}
-html.js .made{position:fixed;z-index:5;right:var(--pad);bottom:clamp(1.2rem,3.4vh,2.4rem);width:min(24vw,19rem);margin:0;text-align:right}
-html.js .made.on-world{display:none}
+/* The checked line must not push a world's title up into its scene: the block gives the height back in its margins. */
+html.js .title .facts{margin-top:.7rem}
+html.js .title .facts+.checked{margin-top:0}
+html.js .title .note{margin-top:.3rem}
+html.js .title .links{margin-top:.7rem}
 
 /* Chrome over the stage is white with difference blending: always the inverse of the world behind it, mid-flood included. */
 @supports (mix-blend-mode:difference){
-  html.js .bar,html.js .index,html.js .title,html.js .made{--w-fg:#fff;--w-dim:rgba(255,255,255,.66);--w-line:rgba(255,255,255,.22);--w-accent:#fff;color:#fff;mix-blend-mode:difference}
+  html.js .bar,html.js .index,html.js .title{--w-fg:#fff;--w-dim:rgba(255,255,255,.66);--w-line:rgba(255,255,255,.22);--w-accent:#fff;color:#fff;mix-blend-mode:difference}
   html.js .title .h1 em{color:#c5f5ff}
   html.js .index{background:transparent!important}
 }
@@ -145,7 +160,7 @@ html.js .sheet-close{display:block;position:sticky;top:.9rem;float:right;margin:
 html.js .sheet-label{color:#0d0e12;opacity:.6}
 html.js.sheet-open .dot{z-index:9;cursor:default}
 
-/* Phone: the stage fills the screen, the index is a strip under the thumb */
+/* Phone: the stage fills the screen; the section links sit in a fixed row above the project strip under the thumb */
 @media (max-width:46rem){
   :root{--bar:3rem}
   html.js .status span:not(:first-child){display:none}
@@ -154,21 +169,34 @@ html.js.sheet-open .dot{z-index:9;cursor:default}
   html.js .title .h1{font-size:clamp(2.3rem,11.6vw,3.3rem)}
   html.js .title .lede{font-size:1rem;margin-top:.7rem}
   html.js .title .eyebrow{margin-bottom:.5rem}
-  html.js .made,html.js .hint{display:none}
+  html.js .hint{display:none}
   html.js .phone-facts{display:block}
-  html.js .phone-facts a{color:var(--w-fg)}
-  html.js .index{left:0;right:0;top:auto;bottom:0;width:auto;background:var(--w-bg);border-top:1px solid var(--w-line);padding-bottom:env(safe-area-inset-bottom);transition:background .35s linear}
+  html.js .title .facts a{color:var(--w-fg)}
+  html.js .title .agents{margin-top:.3rem}
+  html.js .title .agents a{color:inherit}
+  html.js .index{left:0;right:0;top:auto;bottom:0;width:auto;display:flex;flex-direction:column;background:var(--w-bg);border-top:1px solid var(--w-line);padding-bottom:env(safe-area-inset-bottom);transition:background .35s linear}
   html.js .index h2{display:none}
   html.js .index-scroll{display:flex;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 var(--pad)}
   html.js .index-scroll::-webkit-scrollbar{display:none}
-  html.js .index ol,html.js .index .more{display:flex;margin:0;padding:0;border:0;gap:0}
-  html.js .index .more .row{display:flex}
+  html.js .index ol{display:flex;margin:0;padding:0;border:0;gap:0}
+  html.js .index .more{order:-1;display:flex;margin:0;padding:0 calc(var(--pad) - .8rem);border:0;border-bottom:1px solid var(--w-line);gap:0}
+  html.js .index .more .row{display:flex;height:2.75rem;opacity:.86}
   html.js .index li{flex:none;scroll-snap-align:center}
   html.js .row{display:flex;gap:.45rem;align-items:center;height:3.6rem;padding:0 .8rem;white-space:nowrap}
   html.js .row .yr{display:none}
   html.js .row .st{order:-1}
-  html.js .sheet{width:100%;padding:4rem 1.2rem 5rem 2.6rem}
-  html.js .sheet-close{margin-right:0}
+  /* A sheet's Close is its own bar, so it never sits over the text and the headline starts below it. */
+  html.js .sheet{width:100%;padding:0 1.2rem 5rem 2.6rem}
+  html.js .sheet-close{float:none;top:0;z-index:1;width:calc(100% + 3.8rem);height:3rem;margin:0 -1.2rem 1.5rem -2.6rem;padding:0 1.2rem;text-align:right;background:#f3f4f0;color:#0d0e12;border-bottom:1px solid rgba(13,14,18,.18)}
+  html.js .sheet-close:focus-visible{outline-offset:-5px}
+}
+/* A short phone: the scene gives way so the title block still clears the index */
+@media (max-width:46rem) and (max-height:44rem){
+  html.js .scene,html.js .module-box{height:27svh}
+  html.js .title{top:calc(var(--bar) + 27svh + .8rem)}
+  html.js .title .lede{font-size:.95rem;line-height:1.35}
+  html.js .title .h1{font-size:clamp(2rem,9.6vw,2.6rem)}
+  html.js .title .links{margin-top:.7rem}
 }
 @media (max-height:46rem) and (min-width:46.01rem){
   html.js .index{top:calc(var(--bar) + .6rem)}
