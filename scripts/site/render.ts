@@ -450,7 +450,7 @@ export function filmFigure(f: Film) {
       </figure>`;
 }
 
-function marketingChapter(list: Film[] = films) {
+export function marketingChapter(list: Film[] = films) {
   return `<section class="dark chapter mkt-ch" id="marketing" aria-labelledby="marketing-h">
   <div class="wrap">
     <p class="chead mono"><b>03</b></p>
