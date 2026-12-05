@@ -33,6 +33,11 @@ Read only the guide relevant to the task. Do not duplicate these documents in th
   (`content.ts`) and App Store facts (`fetch-app-store.ts`, written to
   `src/content/generated/app-store.json`). `src/content/worlds.ts` owns the index order,
   world colours, captions and the copy for rows not yet in Sanity.
+- `src/content/generated/agents.json` holds the count behind home's "Agents" line. It is written
+  only by `node scripts/agents/generate.mjs`, run by hand or by a scheduled job on Tom's Mac and
+  then committed; the site build reads it and never runs the script. It may hold counts, dates and
+  the method sentence only: never a title, branch name or repository name. The build drops the
+  line when the file is missing, malformed or its window ended more than 14 days ago.
 - `src/stage/` is the browser code and stylesheet: `stage.js` (engine), `merge.js` (shared
   content rules, also used by the build), `refresh.js` (client refresh from Sanity's CDN) and
   `worlds/` (one module per world). Sibling sites' loops are vendored, unedited, in
@@ -82,7 +87,7 @@ configuration or deployments.
 ## Validation
 
 - There are no unit tests. All code changes: run `npm run lint`, then `npm run build` (which prints
-  the page and world counts; at the time of writing 21 pages and 10 worlds, so update this when
+  the page and world counts; at the time of writing 22 pages and 11 worlds, so update this when
   they change) and `npm run test:site`. `test:site` (`scripts/verify-site.mjs`) checks the built
   `dist/`: every sitemap URL has a rendered page with a title and self-referencing canonical, and
   internal links resolve. `node scripts/verify-levelbest-migration.mjs` checks the `/apps/level-best/`
@@ -94,7 +99,8 @@ configuration or deployments.
 - For visual changes, inspect the affected routes rather than relying on compilation alone.
   `npm run build` then `node scripts/preview-server.mjs 4609` serves `dist/` with the
   `vercel.json` redirects, rewrites and 404 applied. Review aids: `?w=<world>&t=<seconds>`
-  freezes a world, `?sheet=writing|talks|about` opens a sheet, `?static=1` skips the CMS refresh.
+  freezes a world, `?sheet=writing|about` opens a sheet (`talks` too once there is a second talk;
+  until then it sends you to `/talks`), `?static=1` skips the CMS refresh.
 
 ## Publishing and deployment
 
