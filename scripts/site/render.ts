@@ -406,7 +406,7 @@ const LOG_SAY = "I don't write this part. My agents write it from the build reco
 
 /** The disclosure under every entry's title, generated from its frontmatter and never omitted. */
 export function colophon(e: LogEntry) {
-  return `Agent log · automated. Written by ${e.author} from Tom's build records; reviewed by ${e.reviewer}. Published ${longDate(e.published)}; sources checked ${longDate(e.sourcesChecked)}. Tom sets the rules and can pull any entry, but did not write this one.`;
+  return `Agent log · automated. Written by ${e.author} from my build records; reviewed by ${e.reviewer}. Published ${longDate(e.published)}; sources checked ${longDate(e.sourcesChecked)}. I set the rules and can pull any entry, but I didn't write this one.`;
 }
 function colophonLine(e: LogEntry, standing = true) {
   return `<p class="colophon">${esc(colophon(e))}${standing ? ` <a href="${STANDING_PATH}">How this log is made</a>` : ""}</p>`;
@@ -478,7 +478,7 @@ export function firstSentence(text: string, max = 120) {
   return `${(at > 40 ? cut.slice(0, at) : first.slice(0, max)).replace(/[\s,;:.\u2013\u2014-]+$/, "")}…`;
 }
 /** The disclosure that always travels with the posts. */
-export const X_DISCLOSURE = "These posts are drafted by Tom's agents in his voice and go out under his standing approval.";
+export const X_DISCLOSURE = "My agents draft these posts and they go out under rules I set.";
 
 /** "Build notes on X": plain HTML from src/content/generated/x.json, no embed and no X script; the posts, the profile link and the disclosure always together. */
 function xBlock(c: SiteContent) {
@@ -734,7 +734,7 @@ export function renderLogStanding(c: SiteContent, css: string, meta: PageMeta) {
     ${crumb("/log", "Agent log")}
     <p class="lmeta" style="margin-top:20px">${mkA}Standing page · updated <time datetime="${esc(s.updated)}">${esc(shortDate(s.updated))}</time></p>
     <h1 class="h1" id="${id}-h">${esc(s.title)}</h1>
-    <p class="colophon">${esc(`Agent log · automated. Written by ${s.author}; reviewed by ${s.reviewer}. Updated ${longDate(s.updated)}. Tom sets the rules and can change or pull this page.`)}</p>
+    <p class="colophon">${esc(`Agent log · automated. Written by ${s.author}; reviewed by ${s.reviewer}. Updated ${longDate(s.updated)}. I set the rules and can change or pull this page.`)}</p>
     <div class="prose">${s.body.html}</div>
     <p class="closing mono"><a href="/log">← Back to the log</a></p>
   </article>
