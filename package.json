@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "test:site": "node scripts/verify-site.mjs",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy",
+    "deploy": "npm run build && node scripts/sync-large-assets.mjs && wrangler deploy",
     "deploy:vercel": "vercel --prod",
     "build:verbose": "vite build --debug",
     "preview-build": "vite build && vite preview",

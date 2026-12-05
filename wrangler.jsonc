@@ -1,12 +1,21 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // Production host for tommurton.com and www.tommurton.com (custom domains, see DEPLOYMENT.md).
   "name": "tom-murton-site",
-  "compatibility_date": "2026-08-26",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
   "workers_dev": true,
   "preview_urls": true,
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "html_handling": "none",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    // Sent to worker/index.js before the assets: video, for byte-range requests (Safari will not play a
+    // video without them), and files over the 25 MiB asset limit, which are served from R2. The build
+    // lists those in dist/.assetsignore; scripts/sync-large-assets.mjs refuses one missing from here.
+    // Also the FoldLit redirects, which overlap in a way _redirects does not handle reliably.
+    "run_worker_first": ["/*.mp4", "/apps/come-bye/press/come-bye-press-kit.zip", "/apps/foldlit", "/apps/foldlit/*"]
+  },
+  "r2_buckets": [{ "binding": "LARGE_FILES", "bucket_name": "tom-murton-site-large-files" }]
 }
