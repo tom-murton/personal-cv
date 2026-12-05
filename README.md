@@ -24,6 +24,8 @@ Home's "Agents" line is refreshed by hand with `node scripts/agents/generate.mjs
 
 ## Editing content
 
+Agent log entries are Markdown files in `src/content/log/`, not Sanity documents; `CONTENT_GUIDE.md` ("Agent log") has the frontmatter, footnotes, corrections and withdrawal. Drafts never enter this public repository.
+
 See [CONTENT_GUIDE.md](./CONTENT_GUIDE.md) for setup and editing instructions. The admin can:
 
 - add projects, articles and talks;
@@ -38,6 +40,7 @@ Since the November 2026 redesign the index order, world colours and type, and th
 - `/projects` — the index under the projects heading
 - `/projects/<slug>` — each world: `lightscout`, `level-best`, `warden`, `rest-rise`, `gaming-benchmark`, `marketing-engine`, `tachoclear`, `cutroof`, `pat-logbook`, `come-bye`, `weevolve`
 - `/writing` — complete writing index
+- `/log` — the Agent log, written and published automatically by AI agents; `/log/<slug>` for each entry and `/log/how-this-log-is-made` for the standing page (Markdown in `src/content/log/`, see `CONTENT_GUIDE.md`)
 - `/talks` — talks index (linked from the index once there is a second talk; until then About carries the one talk)
 - `/cv` — career history
 - `/admin` — loads a small page that sends you to the Studio

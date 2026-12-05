@@ -18,6 +18,47 @@ Fixed in code since the December 2026 refresh, whatever the Studio says:
 
 TachoClear, CutRoof, PAT Logbook, Come Bye and WeEvolve are not yet Sanity records; their copy is in `src/content/worlds.ts` (`fallback`). Once a Sanity project with the same slug is published and added to the projects collection, Sanity's copy wins.
 
+## Agent log
+
+`/log` is a dated record written and published automatically by AI agents, under Tom's standing approval of 5 December 2026. It is not Tom's writing: it never feeds "Wrote", and every entry says so. It lives in this repository, not in Sanity.
+
+**Drafts never enter this repository.** It is public, so a pushed branch or an open pull request is already publication. Drafting, the cross-company review and the records (`channels/tommurton/log.json`) stay in the private Marketing-tool repository; only the approved text is committed here.
+
+**Files.** One Markdown file per entry in `src/content/log/`, named with its id first (`L003-short-name.md`). The standing page is `src/content/log/_how-this-log-is-made.md` and renders at `/log/how-this-log-is-made`; it is not numbered and not in the dated list. No other file may start with `_`.
+
+**Frontmatter** (every field required unless marked; unknown fields fail the build):
+
+```
+---
+id: L003                    # L and three or more digits; unique; the file name starts with it
+slug: short-name            # lower-case words and hyphens; unique; the URL is /log/<slug>
+format: decision            # week | month | decision | what-broke
+title: ...
+summary: one sentence, used on the index and in the meta description
+published: 2026-12-08
+sources_checked: 2026-12-07
+author: Claude (Anthropic)
+reviewer: Sol (OpenAI)
+status: published           # published | withdrawn
+withdrawn: 2026-12-09       # only when withdrawn
+withdrawn_reason: ...       # only when withdrawn
+corrections:                # optional
+  - 2026-12-09: what changed
+---
+```
+
+Dates are real days as `YYYY-MM-DD`. A ` # comment` after a value is ignored, except in the free-text fields (title, summary, author, reviewer, withdrawn_reason), which keep any `#`; quote a value with `"..."` if in doubt. The colophon under every title is generated from these fields and cannot be left out: "Agent log · automated. Written by {author} from Tom’s build records; reviewed by {reviewer}. Published {published}; sources checked {sources_checked}. Tom sets the rules and can pull any entry, but did not write this one."
+
+**Body.** A Markdown subset: paragraphs, `##` and `###` headings, `*em*`, `**strong**`, `` `code` ``, links to `https://`, `http://` or a site path, one-level `-` and `1.` lists, `>` blockquotes and pipe tables with a `| --- |` separator row. Anything else (a `#` heading, raw HTML, code fences, nested lists, a `mailto:` or other link) fails the build. So does an email address anywhere in the file.
+
+**Notes and sources** are standard footnotes: `[^1]` in the text and `[^1]: the note` on its own line (continue a long note on lines indented by two spaces). At desktop width each note sits in the right-hand margin beside the paragraph, list or table that cites it, stacking under the one before it; on a phone it falls directly under that block. A footnote with no definition, a definition never cited, or a note that cites another note fails the build.
+
+**Correct an entry:** edit the text and add a dated line under `corrections:` saying what changed. Corrections show as a dated list at the foot of the entry and update the sitemap's `lastmod`.
+
+**Withdraw an entry:** set `status: withdrawn` and add `withdrawn:` (the date) and `withdrawn_reason:`. The page then shows only the title, the colophon's dates and "Withdrawn on <date>: <reason>", and the entry stays in the index marked withdrawn. Its body is no longer rendered anywhere, and may be deleted from the file; it stays in Git history, because the repository is public. Never delete the file or reuse its id or slug.
+
+**Checks.** `npm run build` fails on a malformed entry, a duplicate id or slug, or a missing standing page. `npm run test:site` checks every entry page for its colophon, its place in the sitemap and `llms.txt`, and the absence of email addresses. The site's client refresh from Sanity never touches the log.
+
 ## Start the site and admin
 
 Install both sets of dependencies once:

@@ -111,8 +111,12 @@ function docTitle() {
   if (!cur || cur.id === 'orbit') return location.pathname.replace(/\/$/, '') === '/projects' ? 'Projects — Tom Murton' : HOME_DOC_TITLE;
   const row = rowOf(cur.id); return (row ? row.querySelector('.nm').textContent : cur.id) + ' — Tom Murton';
 }
+/* A sheet id and its URL: about, writing, talks, log, story-<slug> (/writing/<slug>) and log-<slug> (/log/<slug>). */
+function sheetPath(id) {
+  return id === 'about' ? '/#about' : id.startsWith('story-') ? '/writing/' + id.slice(6) : id.startsWith('log-') ? '/log/' + id.slice(4) : '/' + id;
+}
 function pathFor() {
-  if (sheet) return sheet.id === 'about' ? '/#about' : sheet.id.startsWith('story-') ? '/writing/' + sheet.id.slice(6) : '/' + sheet.id;
+  if (sheet) return sheetPath(sheet.id);
   return !cur || cur.id === 'orbit' ? '/' : '/projects/' + cur.id;
 }
 function record(push) {
@@ -195,22 +199,25 @@ function frame(now) {
 function redraw() { if (!cur) return; if (trans) trans.from = onScreen({ ...trans.from }); cur.handle.seek(cur.f); pose = sheet ? readerPose() : onScreen(sample(cur)) || pose; if (pose) drawDot(pose); }
 function took() { touring = false; lastInput = performance.now(); taken = true; }
 
-/* ---------- sheets: writing, a story, talks, about ---------- */
+/* ---------- sheets: writing, a story, the Agent log and its entries, talks, about ---------- */
 function inertBehind(on) {
   d.querySelectorAll('.bar, .index, #title, .skip, .stage').forEach((el) => { el.inert = on; });
   d.querySelectorAll('.sheet').forEach((el) => { if (el !== sheet) el.inert = on; else el.inert = false; });
 }
-async function storySheet(id) {
+/* A story or log entry that is not in this page: take its article from its own URL's server HTML. */
+async function loadSheet(id) {
   let el = d.getElementById(id); if (el) return el;
-  const slug = id.slice(6);
+  const story = id.startsWith('story-'), slug = id.slice(story ? 6 : 4);
   try {
-    const res = await fetch('/writing/' + slug, { headers: { accept: 'text/html' } });
+    const res = await fetch(sheetPath(id), { headers: { accept: 'text/html' } });
     if (res.ok) {
       const doc = new DOMParser().parseFromString(await res.text(), 'text/html');
       const art = doc.getElementById(id);
       if (art) { const h = art.querySelector('h1'); if (h) { const h2 = d.createElement('h2'); h2.id = h.id; h2.innerHTML = h.innerHTML; h.replaceWith(h2); } main.appendChild(d.importNode(art, true)); return d.getElementById(id); }
     }
   } catch (e) { /* offline: fall through to the CMS copy or a normal navigation */ }
+  // Log entries live only in the repository's Markdown: there is no CMS copy to fall back to.
+  if (!story) return null;
   const refresh = await import('/stage/refresh.js').catch(() => null);
   el = refresh && await refresh.storyFromCms(slug, DATA).catch(() => null);
   if (el) { main.appendChild(el); return el; }
@@ -219,9 +226,9 @@ async function storySheet(id) {
 async function openSheet(id, opts = {}) {
   const my = ++sheetSeq;
   let el = d.getElementById(id);
-  if (!el && id.startsWith('story-')) el = await storySheet(id);
+  if (!el && (id.startsWith('story-') || id.startsWith('log-'))) el = await loadSheet(id);
   if (my !== sheetSeq) return;       // the visitor moved on while the story was loading
-  if (!el) { location.assign(id.startsWith('story-') ? '/writing/' + id.slice(6) : '/' + id); return; }
+  if (!el) { location.assign(sheetPath(id)); return; }
   if (sheet && sheet !== el) sheet.classList.remove('is-open');
   if (!sheet) sheetOpener = d.activeElement;
   if (opts.record === false && !sheet) { el.style.transition = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transition = ''; })); }
@@ -229,7 +236,8 @@ async function openSheet(id, opts = {}) {
   native();
   const project = el.dataset.project;
   if (project && rowOf(project) && (!cur || cur.id !== project)) go(project, { silent: true, instant: !cur });
-  else if (id.startsWith('story-') && !project && cur && cur.id !== 'orbit') go('orbit', { silent: true });
+  else if ((id.startsWith('story-') || id.startsWith('log-')) && !project && cur && cur.id !== 'orbit') go('orbit', { silent: true });
+  dotEl.classList.toggle('is-ring', el.dataset.marker === 'ring');   // the agents' writing is marked by a hollow ring, Tom's by the filled dot
   inertBehind(true);
   if (opts.record !== false) record(opts.push !== false); else d.title = docTitle();
   if (opts.record !== false) { const c = el.querySelector('.sheet-close'); if (c) c.focus({ preventScroll: true }); }
@@ -240,7 +248,7 @@ function closeSheet(opts = {}) {
   if (!sheet) return;
   sheetSeq++; if (cur) seq++;       /* cancel a world still loading for this sheet, never the first one */
   inertBehind(false);
-  sheet.classList.remove('is-open'); sheet = null; root.classList.remove('sheet-open');
+  sheet.classList.remove('is-open'); sheet = null; root.classList.remove('sheet-open'); dotEl.classList.remove('is-ring');
   if (cur) { trans = { from: pose, start: performance.now(), dur: 700 }; if (RM) { trans = null; redraw(); native(); } }
   if (opts.record !== false) record(true); else d.title = docTitle();
   const back = sheetOpener && d.contains(sheetOpener) && sheetOpener.getClientRects().length ? sheetOpener : d.querySelector('.index .row[aria-current="true"]');
@@ -256,7 +264,8 @@ function route() {
   if (h === 'about') return { world: cur ? cur.id : 'orbit', sheet: 'about' };
   if ((m = /^\/projects\/([a-z0-9-]+)$/.exec(p)) && rowOf(m[1])) return { world: m[1] };
   if ((m = /^\/writing\/([a-z0-9-]+)$/.exec(p))) return { sheet: 'story-' + m[1] };
-  if (p === '/writing' || p === '/talks') return { world: cur ? cur.id : 'orbit', sheet: p.slice(1) };
+  if ((m = /^\/log\/([a-z0-9-]+)$/.exec(p))) return { sheet: 'log-' + m[1] };
+  if (p === '/writing' || p === '/talks' || p === '/log') return { world: cur ? cur.id : 'orbit', sheet: p.slice(1) };
   return { world: 'orbit' };
 }
 window.addEventListener('popstate', () => {
@@ -270,6 +279,9 @@ d.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   const a = e.target.closest && e.target.closest('a,button'); if (!a) return;
   if (a.classList.contains('sheet-close')) { took(); closeSheet(); return; }
+  // A footnote reference: its note sits beside or under the paragraph, so bring it into view in place, without touching history.
+  const href = a.getAttribute('href') || '';
+  if (/^#fn(ref)?-/.test(href)) { const t = d.getElementById(href.slice(1)); if (t) { e.preventDefault(); t.scrollIntoView({ block: 'nearest', behavior: RM ? 'auto' : 'smooth' }); if (t.tabIndex >= 0 || t.hasAttribute('tabindex')) t.focus({ preventScroll: true }); } return; }
   const sh = a.getAttribute('data-sheet'), w = a.getAttribute('data-world');
   if (sh) { e.preventDefault(); took(); openSheet(sh); }
   else if (w && (w === 'orbit' || ORDER.includes(w))) { e.preventDefault(); took(); if (sheet) closeSheet({ record: false }); if (cur) cur.owned = false; go(w); }
@@ -327,7 +339,7 @@ tick(); setInterval(tick, 10000);
 (async () => {
   const r = route();
   const w = Q.get('w') && (Q.get('w') === 'orbit' || ORDER.includes(Q.get('w'))) ? Q.get('w') : null;
-  const startWorld = w || (r.sheet && r.sheet.startsWith('story-') ? (d.getElementById(r.sheet)?.dataset.project || 'orbit') : r.world || 'orbit');
+  const startWorld = w || (r.sheet && (r.sheet.startsWith('story-') || r.sheet.startsWith('log-')) ? (d.getElementById(r.sheet)?.dataset.project || 'orbit') : r.world || 'orbit');
   await go(startWorld, { instant: startWorld !== 'orbit', silent: true });
   if (Q.get('t') != null && cur) { paused = true; cur.f = clamp(+Q.get('t') * 1000 / (cur.handle.duration || 1e4), 0, .9999); redraw(); }
   const sh = Q.get('sheet') || r.sheet;
