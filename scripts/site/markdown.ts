@@ -9,9 +9,10 @@
  * indented by two spaces). Raw HTML is escaped, never passed through.
  *
  * Footnotes become margin notes: the notes cited in a block are rendered in an <aside class="notes">
- * immediately BEFORE that block, inside a .with-notes wrapper. At wide widths the aside floats into the
- * right margin, top-aligned with its block, and successive asides clear each other, so notes stack and
- * never overlap. At narrow widths the wrapper is a flex column and the aside is ordered after its block.
+ * immediately AFTER that block, inside a .with-notes wrapper, so reading and focus order meet the context
+ * before its source. At wide widths the wrapper is a two-column grid with the aside in the right margin,
+ * top-aligned with its block; a tall note lengthens its own row, so notes never overlap. At narrow widths
+ * the aside simply follows its block.
  */
 
 export class MarkdownError extends Error {}
@@ -125,7 +126,13 @@ function inline(ctx: Ctx, text: string, refs: boolean): string {
         else if (text[j] === "]" && --depth === 0) break;
       }
       if (j < text.length && text[j + 1] === "(") {
-        const close = text.indexOf(")", j + 2);
+        // The destination ends at the ")" that balances the opening "(", so https://x.org/a_(b) survives.
+        let close = -1, parens = 1;
+        for (let k = j + 2; k < text.length; k += 1) {
+          if (text[k] === "\\") { k += 1; continue; }
+          if (text[k] === "(") parens += 1;
+          else if (text[k] === ")" && --parens === 0) { close = k; break; }
+        }
         const url = close > 0 ? text.slice(j + 2, close).trim() : "";
         if (url && !/\s/.test(url)) {
           const href = safeHref(ctx, url);
@@ -279,6 +286,14 @@ function blocks(ctx: Ctx, lines: string[], startLine: number): Block[] {
   return out;
 }
 
+/** The text a reader sees: tags stripped (so "a@<b>b.com</b>" reads as an address), entities decoded. */
+export function visibleText(html: string) {
+  return html.replace(/<[^>]*>/g, "").replace(/&(#x[0-9a-f]+|#\d+|lt|gt|quot|amp);/gi, (m, e: string) => {
+    if (e[0] === "#") { const n = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m; }
+    return { lt: "<", gt: ">", quot: '"', amp: "&" }[e.toLowerCase() as "lt"];
+  });
+}
+
 /** Strips tags and decodes the entities esc() writes, for plain-text uses (meta descriptions). */
 export function plainText(html: string) {
   return html.replace(/<sup class="fn-ref">.*?<\/sup>/g, "").replace(/<[^>]+>/g, "").replace(/ ↗/g, "")
@@ -316,11 +331,11 @@ export function renderMarkdown(src: string, opts: MarkdownOptions = {}): Rendere
   // A note sits beside the first block that cites it; a later citation links back to it.
   const shown = new Set<number>();
   const html = out.map((b) => {
-    const fresh = b.cites.filter((n) => !shown.has(n));
+    const fresh = [...new Set(b.cites)].filter((n) => !shown.has(n));
     fresh.forEach((n) => shown.add(n));
     if (!fresh.length) return b.html;
     const notes = fresh.map((n) => `<p class="note" id="fn-${ctx.prefix}${n}" tabindex="-1"><span class="note-n">${n}</span> ${noteHtml.get(n)}</p>`).join("");
-    return `<div class="with-notes"><aside class="notes" aria-label="Notes">${notes}</aside>${b.html}</div>`;
+    return `<div class="with-notes">${b.html}<aside class="notes" aria-label="Notes">${notes}</aside></div>`;
   }).join("\n");
 
   const first = out.find((b) => b.inlineHtml !== undefined);

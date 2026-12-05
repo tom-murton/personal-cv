@@ -8,7 +8,7 @@
  */
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { MarkdownError, renderMarkdown, type Rendered } from "./markdown";
+import { MarkdownError, renderMarkdown, visibleText, type Rendered } from "./markdown";
 
 export const LOG_DIR = "src/content/log";
 export const STANDING_FILE = "_how-this-log-is-made.md";
@@ -72,14 +72,14 @@ export function parseFrontmatter(file: string, source: string): { data: Raw; bod
   if (lines[0] !== "---") throw new LogError(`${file}: must start with a --- frontmatter block`);
   const end = lines.indexOf("---", 1);
   if (end < 0) throw new LogError(`${file}: the frontmatter block is not closed with ---`);
-  const data: Raw = {};
+  const data: Raw = Object.create(null);
   for (let i = 1; i < end; i += 1) {
     const line = lines[i];
     if (!line.trim() || /^\s*#/.test(line)) continue;
     const m = /^([a-z_]+):(?:\s+(.*))?$/.exec(line);
     if (!m) throw new LogError(`${file}: frontmatter line ${i + 1} is not "key: value": ${line}`);
     const key = m[1];
-    if (key in data) throw new LogError(`${file}: "${key}" appears twice in the frontmatter`);
+    if (Object.hasOwn(data, key)) throw new LogError(`${file}: "${key}" appears twice in the frontmatter`);
     let value = (m[2] ?? "").trim();
     const quoted = unquote(value);
     if (quoted !== null) value = quoted;
@@ -117,11 +117,22 @@ function noEmail(file: string, text: string) {
   const m = EMAIL.exec(text);
   if (m) throw new LogError(`${file}: contains an email address (${m[0]}); the log never publishes one`);
 }
+/** Every decoded frontmatter value (quotes and escapes resolved), checked as the reader would see it. */
+function noEmailInData(file: string, data: Raw) {
+  for (const v of Object.values(data)) {
+    if (typeof v === "string") noEmail(file, visibleText(v));
+    else for (const c of v) noEmail(file, visibleText(c.text));
+  }
+}
 function unknownKeys(file: string, data: Raw, allowed: string[]) {
   for (const k of Object.keys(data)) if (!allowed.includes(k)) throw new LogError(`${file}: unknown frontmatter field "${k}" (allowed: ${allowed.join(", ")})`);
 }
 function markdown(file: string, body: string, idPrefix: string) {
-  try { return renderMarkdown(body, { idPrefix, source: file }); } catch (e) {
+  try {
+    const rendered = renderMarkdown(body, { idPrefix, source: file });
+    noEmail(file, visibleText(rendered.html));   // markup inside an address ("a@**b.com**") does not hide it
+    return rendered;
+  } catch (e) {
     if (e instanceof MarkdownError) throw new LogError(e.message);
     throw e;
   }
@@ -131,6 +142,7 @@ function markdown(file: string, body: string, idPrefix: string) {
 export function parseEntry(file: string, source: string): LogEntry {
   noEmail(file, source);
   const { data, body } = parseFrontmatter(file, source);
+  noEmailInData(file, data);
   unknownKeys(file, data, ENTRY_KEYS);
   const id = str(file, data, "id");
   if (!/^L\d{3,}$/.test(id)) throw new LogError(`${file}: id "${id}" must be L followed by three or more digits (L001)`);
@@ -139,7 +151,7 @@ export function parseEntry(file: string, source: string): LogEntry {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) throw new LogError(`${file}: slug "${slug}" must be lower-case words joined by hyphens`);
   if (slug === STANDING_SLUG) throw new LogError(`${file}: slug "${slug}" is reserved for the standing page`);
   const format = str(file, data, "format");
-  if (!(format in FORMATS)) throw new LogError(`${file}: unknown format "${format}" (use ${Object.keys(FORMATS).join(", ")})`);
+  if (!Object.hasOwn(FORMATS, format)) throw new LogError(`${file}: unknown format "${format}" (use ${Object.keys(FORMATS).join(", ")})`);
   const status = str(file, data, "status");
   if (status !== "published" && status !== "withdrawn") throw new LogError(`${file}: status must be "published" or "withdrawn", not "${status}"`);
   const published = day(file, data, "published");
@@ -170,6 +182,7 @@ export function parseEntry(file: string, source: string): LogEntry {
 export function parseStanding(file: string, source: string): LogStanding {
   noEmail(file, source);
   const { data, body } = parseFrontmatter(file, source);
+  noEmailInData(file, data);
   unknownKeys(file, data, STANDING_KEYS);
   if (!body.trim()) throw new LogError(`${file}: the standing page needs a body`);
   return { file, title: str(file, data, "title"), summary: str(file, data, "summary"), updated: day(file, data, "updated"), author: str(file, data, "author"), reviewer: str(file, data, "reviewer"), body: markdown(file, body, "how") };

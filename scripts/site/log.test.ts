@@ -4,9 +4,9 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { renderMarkdown, MarkdownError } from "./markdown";
+import { renderMarkdown, MarkdownError, visibleText } from "./markdown";
 import { logEntrySheet } from "./render";
-import { LogError, checkUnique, lastChanged, loadLog, longDate, parseEntry, parseStanding, sortEntries } from "./log";
+import { LogError, checkUnique, lastChanged, loadLog, longDate, parseEntry, parseFrontmatter, parseStanding, sortEntries } from "./log";
 
 const md = (s: string) => renderMarkdown(s, { idPrefix: "t", source: "test.md" }).html;
 
@@ -47,11 +47,11 @@ test("lists, blockquotes and tables", () => {
   assert.throws(() => md("| A |\n| --- |\n| 1 | 2 |"), /2 cells but the header has 1/);
 });
 
-test("footnotes become a notes aside before their block, numbered by first citation", () => {
+test("footnotes become a notes aside after their block, numbered by first citation", () => {
   const html = md("First.[^b]\n\nSecond.[^a] Again.[^b]\n\n[^a]: Note A.\n[^b]: Note B with *em*\n  and a continuation.");
   const [p1, p2] = html.split("\n");
-  assert.match(p1, /^<div class="with-notes"><aside class="notes" aria-label="Notes"><p class="note" id="fn-t-1" tabindex="-1"><span class="note-n">1<\/span> Note B with <em>em<\/em> and a continuation.<\/p><\/aside><p>First.<sup class="fn-ref"><a href="#fn-t-1" id="fnref-t-1"/);
-  assert.match(p2, /^<div class="with-notes"><aside class="notes" aria-label="Notes"><p class="note" id="fn-t-2"[^]*Note A\.<\/p><\/aside>/);
+  assert.match(p1, /^<div class="with-notes"><p>First\.<sup class="fn-ref"><a href="#fn-t-1" id="fnref-t-1"[^]*<aside class="notes" aria-label="Notes"><p class="note" id="fn-t-1" tabindex="-1"><span class="note-n">1<\/span> Note B with <em>em<\/em> and a continuation\.<\/p><\/aside><\/div>$/);
+  assert.match(p2, /^<div class="with-notes"><p>Second\.[^]*<aside class="notes" aria-label="Notes"><p class="note" id="fn-t-2"[^]*Note A\.<\/p><\/aside><\/div>$/);
   assert.doesNotMatch(p2, /Note B/, "a note cited twice sits beside its first citation only");
   assert.match(p2, /<a href="#fn-t-1" aria-label="Note 1">1<\/a>/, "the second citation links back without repeating the id");
   for (const id of ["fn-t-1", "fnref-t-1", "fn-t-2", "fnref-t-2"]) assert.equal((html.match(new RegExp(`id="${id}"`, "g")) ?? []).length, 1, `${id} is unique`);
@@ -134,4 +134,54 @@ test("the checked-in log loads", async () => {
   const log = await loadLog();
   assert.ok(log.standing, "the standing page exists");
   for (const e of log.entries) assert.ok(e.status === "withdrawn" || e.body, `${e.file} renders`);
+});
+
+test("an email address hidden by markup, escapes, entities or frontmatter quoting still fails the build", () => {
+  const bad = (fields: Record<string, string>, body?: string) => assert.throws(() => parseEntry("L007-a-slug.md", entry(fields, body)), /email address/);
+  bad({}, "Write to someone@**example.com**.");
+  bad({}, "Write to some**one@example**.com.");
+  bad({}, "Write to someone\\@example.com.");
+  bad({}, "Write to [someone@](/log)example.com.");
+  bad({}, "Note.[^a]\n\n[^a]: someone@*example.com*");
+  bad({ summary: '"Mail someone\\@example.com"' });
+  bad({ title: "someone@example.com" });
+  assert.equal(visibleText("a@<b>b.com</b> &amp; &#64; &#x40; &lt;"), "a@b.com & @ @ <");
+  assert.throws(() => parseStanding("_how-this-log-is-made.md", "---\ntitle: How\nsummary: S.\nupdated: 2026-12-05\nauthor: Claude (Anthropic)\nreviewer: Sol (OpenAI)\n---\nWrite to someone@**example.com**."), /email address/);
+  parseEntry("L007-a-slug.md", entry({}, "A handle like @tom and 3 @ 4 is fine."));
+});
+
+test("a note cited by several items of one list, table or quote is rendered once, with one id", () => {
+  for (const src of ["- one[^a]\n- two[^a]\n\n[^a]: Note.", "| H |\n| --- |\n| x[^a] |\n| y[^a] |\n\n[^a]: Note.", "> one[^a]\n>\n> two[^a]\n\n[^a]: Note."]) {
+    const html = md(src);
+    assert.equal((html.match(/class="note"/g) ?? []).length, 1, src);
+    assert.equal((html.match(/id="fn-t-1"/g) ?? []).length, 1, src);
+    assert.equal((html.match(/id="fnref-t-1"/g) ?? []).length, 1, src);
+  }
+});
+
+test("a block comes before the notes it cites, in document order", () => {
+  const html = md("Text.[^a]\n\n[^a]: Note.");
+  assert.ok(html.indexOf("<p>Text.") < html.indexOf('<aside class="notes"'));
+  assert.match(html, /^<div class="with-notes"><p>Text\./);
+  assert.match(html, /<\/p><aside class="notes" aria-label="Notes"><p class="note" id="fn-t-1"[^]*<\/aside><\/div>$/);
+});
+
+test("link destinations may hold balanced parentheses", () => {
+  assert.equal(md("[w](https://en.wikipedia.org/wiki/Foo_(bar))"), '<p><a href="https://en.wikipedia.org/wiki/Foo_(bar)" rel="noreferrer">w ↗</a></p>');
+  assert.equal(md("(see [w](/a_(b)_(c))) end"), '<p>(see <a href="/a_(b)_(c)">w</a>) end</p>');
+  assert.equal(md("[x](/a) and [y](/b)"), '<p><a href="/a">x</a> and <a href="/b">y</a></p>');
+  assert.equal(md("[x](/a_(b)"), "<p>[x](/a_(b)</p>", "an unbalanced destination is not a link");
+  assert.throws(() => md("[x](javascript:alert(1))"), /not allowed/);
+});
+
+test("frontmatter quoting is resolved by the one parser, so a quoted slug reads as its value", () => {
+  assert.equal(parseFrontmatter("f.md", '---\nslug: "a-slug"\n---\nB').data.slug, "a-slug");
+  assert.equal(parseFrontmatter("f.md", "---\nslug: 'a-slug'\n---\nB").data.slug, "a-slug");
+  assert.equal(parseEntry("L007-a-slug.md", entry({ slug: '"a-slug"' })).slug, "a-slug");
+});
+
+test("format and frontmatter keys are own-property checks", () => {
+  for (const format of ["constructor", "toString", "__proto__", "hasOwnProperty"]) assert.throws(() => parseEntry("L007-a-slug.md", entry({ format })), /unknown format/);
+  assert.throws(() => parseEntry("L007-a-slug.md", entry({}, "Body.", "\nconstructor: x")), /unknown frontmatter field "constructor"/);
+  assert.throws(() => parseEntry("L007-a-slug.md", entry({}, "Body.", "\n__proto__: x")), /unknown frontmatter field "__proto__"/);
 });

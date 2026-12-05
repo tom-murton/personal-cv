@@ -5,6 +5,7 @@
 // assets resolve to files (or to a rule in _redirects); and the page count is not zero.
 import { readFile, readdir, access } from "node:fs/promises";
 import { join } from "node:path";
+import { tsImport } from "tsx/esm/api";
 
 const dist = join(process.cwd(), "dist");
 const origin = "https://tommurton.com";
@@ -59,10 +60,13 @@ if (urls.length !== expected) fail(`sitemap lists ${urls.length} pages; expected
 
 // Every log entry: in the sitemap, its own page carries the colophon inside its own article, and no page of the log holds an email address.
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+const { parseFrontmatter } = await tsImport("./site/log.ts", import.meta.url);
+const { visibleText } = await tsImport("./site/markdown.ts", import.meta.url);
 const logPaths = ["/log", ...(standing ? ["/log/how-this-log-is-made"] : [])];
 for (const file of entryFiles) {
   const source = await readFile(join(process.cwd(), "src/content/log", file), "utf8");
-  const slug = source.match(/^slug:\s*(\S+)/m)?.[1];
+  // The canonical frontmatter parser, so a quoted slug ("a-slug") reads exactly as the build reads it.
+  const slug = (() => { try { return parseFrontmatter(file, source).data.slug; } catch { return undefined; } })();
   if (!slug) { fail(`${file}: no slug`); continue; }
   const path = `/log/${slug}`;
   logPaths.push(path);
@@ -75,7 +79,7 @@ for (const file of entryFiles) {
 }
 for (const path of logPaths) {
   const html = await readFile(join(dist, fileFor(path)), "utf8").catch(() => "");
-  const m = EMAIL.exec(html);
+  const m = EMAIL.exec(html) ?? EMAIL.exec(visibleText(html));   // the markup, then the text as read (tags stripped, entities decoded)
   if (m) fail(`${path}: contains an email address (${m[0]})`);
 }
 const llms = await readFile(join(dist, "llms.txt"), "utf8").catch(() => "");
