@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { benchmarkGames, worlds } from "../../src/content/worlds";
 import { merge, shortDate } from "../../src/stage/merge.js";
 import { fetchAppStore, type StoreFact } from "./fetch-app-store";
+import { loadLog, type Log } from "./log";
 
 export const sanityProjectId = process.env.SANITY_PROJECT_ID ?? process.env.VITE_SANITY_PROJECT_ID ?? "jbch6ec7";
 export const sanityDataset = process.env.SANITY_DATASET ?? process.env.VITE_SANITY_DATASET ?? "production";
@@ -67,12 +68,16 @@ export interface SiteContent {
   /** How many of the listings the stage names this build's App Store lookup returned; 0 when it failed. */
   liveCount: number;
   agents: AgentsFact | null;
+  /** The Agent log, from Markdown in src/content/log/ (never Sanity). A malformed entry fails the build. */
+  log: Log;
   writingTitle: string;
   talksTitle: string;
   about: { title: string; body: string };
 }
 
 export async function loadContent(): Promise<SiteContent> {
+  // The log loads first and alone: a malformed entry stops the build before any network call.
+  const log = await loadLog();
   const [sanity, lookup, agents] = await Promise.all([fetchSanity(), fetchAppStore(), loadAgents()]);
   const store = lookup.apps;
   const content = sanity ?? localPortfolioContent;
@@ -90,6 +95,7 @@ export async function loadContent(): Promise<SiteContent> {
     store,
     liveCount,
     agents,
+    log,
     writingTitle: section("writing")?.title ?? content.collections.writing.title,
     talksTitle: section("talks")?.title ?? content.collections.talks.title,
     about: { title: section("about")?.title ?? "About", body: section("about")?.body ?? "" },

@@ -3,6 +3,11 @@
  * edit or a new story published in the Studio appears on the next visit without a rebuild. It runs the
  * same merge() as the build, so App Store facts and the repository-only rows are never undone.
  * Nothing is written anywhere; a failure leaves the server's HTML exactly as it was.
+ *
+ * The Agent log is not CMS content: it lives only in the repository's Markdown and the server HTML.
+ * Everything built from it carries data-log (home's "Agent log" line, the #log index sheet, each entry
+ * sheet), and nothing here may change, move or remove an element inside data-log: setText() and
+ * owned() refuse to, and no query below reaches the log's containers.
  */
 import { merge, shortDate, isoDate } from '/stage/merge.js';
 
@@ -37,7 +42,10 @@ export function toContent(raw) {
   };
 }
 
-function setText(el, value) { if (el && value && el.textContent !== value) el.textContent = value; }
+const isLog = (el) => Boolean(el && el.closest && el.closest('[data-log]'));
+function setText(el, value) { if (el && value && !isLog(el) && el.textContent !== value) el.textContent = value; }
+/** The first match in scope that is not part of the Agent log (works on a <template>'s fragment too). */
+function owned(scope, selector) { return [...scope.querySelectorAll(selector)].find((el) => !isLog(el)) || null; }
 
 export async function refresh(data) {
   const raw = await fetchJson(data, QUERY);
@@ -59,13 +67,13 @@ export async function refresh(data) {
   for (const scope of [tpl ? tpl.content : null, showingHome ? title : null]) {
     if (!scope) continue;
     // The eyebrow is the build's own count of live App Store listings, so the CMS field never replaces it.
-    setText(scope.querySelector('.lede'), m.hero.intro);
-    const h = scope.querySelector('.h1'); if (h && m.hero.title) { const em = h.querySelector('em'); h.firstChild.textContent = m.hero.title + ' '; if (em) setText(em, m.hero.accent); }
+    setText(owned(scope, '.lede'), m.hero.intro);
+    const h = owned(scope, '.h1'); if (h && m.hero.title) { const em = h.querySelector('em'); h.firstChild.textContent = m.hero.title + ' '; if (em) setText(em, m.hero.accent); }
   }
   // Writing: reconcile the stories with the fresh list, in its order, keeping the external articles after them.
   // A story published since the build gets its own URL at the next deploy; until then it opens from here.
   const list = d.querySelector('#writing [data-stories]');
-  if (list) {
+  if (list && !isLog(list)) {
     const items = [...list.children];
     const bySlug = new Map(items.filter((li) => li.querySelector('a[data-sheet^="story-"]')).map((li) => [li.querySelector('a[data-sheet]').dataset.sheet.slice(6), li]));
     const external = items.filter((li) => !li.querySelector('a[data-sheet^="story-"]'));
@@ -104,8 +112,8 @@ export async function storyFromCms(slug, data) {
   const a = await fetchJson(data, '*[_type == "portfolioArticle" && visible != false && slug.current == $s][0]{ title, dateLabel, projectName, "projectId": relatedProject->slug.current, body }'.replace('$s', JSON.stringify(slug)));
   if (!a || !a.body) return null;
   const el = document.createElement('article');
-  el.className = 'sheet'; el.id = 'story-' + slug; el.tabIndex = -1; el.dataset.project = a.projectId || '';
+  el.className = 'sheet article'; el.id = 'story-' + slug; el.tabIndex = -1; el.dataset.project = a.projectId || '';
   el.setAttribute('aria-labelledby', 'story-' + slug + '-h');
-  el.innerHTML = '<button class="sheet-close mono" type="button">Close ✕</button><p class="sheet-label mono">' + esc(a.projectName ? 'Project story / ' + a.projectName + ' · ' + shortDate(a.dateLabel) : 'Project story · ' + shortDate(a.dateLabel)) + '</p><h2 id="story-' + esc(slug) + '-h">' + esc(a.title) + '</h2>' + body(a.body) + '<p class="back"><a href="/writing" data-sheet="writing">← All writing</a></p>';
+  el.innerHTML = '<button class="sheet-close mono" type="button">Close ✕</button><p class="sheet-label mono">' + esc(a.projectName ? 'Project story / ' + a.projectName + ' · ' + shortDate(a.dateLabel) : 'Project story · ' + shortDate(a.dateLabel)) + '</p><h2 id="story-' + esc(slug) + '-h">' + esc(a.title) + '</h2><div class="prose">' + body(a.body) + '</div><p class="closing mono"><a href="/writing" data-sheet="writing">← All writing</a></p>';
   return el;
 }

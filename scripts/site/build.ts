@@ -7,7 +7,8 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { minify } from "terser";
 import { loadContent } from "./content";
-import { esc, origin, renderCv, renderStagePage, role, storyDescription, type StagePage } from "./render";
+import { LOG_WORLD, colophon, esc, logFormat, origin, renderCv, renderStagePage, role, storyDescription, type StagePage } from "./render";
+import { STANDING_SLUG, lastChanged, longDate } from "./log";
 import { isoDate } from "../../src/stage/merge.js";
 import { benchmarkGames, worlds } from "../../src/content/worlds";
 
@@ -61,17 +62,45 @@ export async function renderPublicSite(out: string): Promise<string[]> {
     pages.push({ meta: { path: `/writing/${story.id}`, title: story.title, description: storyDescription(story), jsonLd: [ld] }, world: story.projectId && c.merged.rows.some((r) => r.slug === story.projectId) ? story.projectId : "orbit", sheet: "story", story });
   }
 
+  // The Agent log: its index, one page per entry (withdrawn ones too, saying so) and the standing page.
+  // The agents wrote these, so the author metadata names them, never Tom.
+  const log = c.log;
+  const logDescription = "A dated record of what Tom Murton’s one-person studio shipped, decided and broke, written and published automatically by AI agents.";
+  const blog = { "@type": "Blog", name: "Agent log", url: `${origin}/log` };
+  pages.push({ meta: { path: "/log", title: "Agent log", description: logDescription, author: "AI agents (automated)", jsonLd: [{ "@context": "https://schema.org", ...blog, description: logDescription, publisher: { "@type": "Person", name: "Tom Murton", url: `${origin}/` } }] }, world: LOG_WORLD, sheet: "log" });
+  for (const e of log.entries) {
+    const url = `${origin}/log/${e.slug}`;
+    const withdrawn = e.status === "withdrawn";
+    const description = withdrawn ? `Withdrawn on ${longDate(e.withdrawn!)}: ${e.withdrawnReason}` : e.summary;
+    const ld = {
+      "@context": "https://schema.org", "@type": "Article",
+      headline: e.title, description, url, mainEntityOfPage: url,
+      datePublished: e.published, dateModified: lastChanged(e),
+      author: { "@type": "Organization", name: e.author, description: "AI agent. This entry was written and published automatically; Tom Murton did not write it." },
+      publisher: { "@type": "Person", name: "Tom Murton", url: `${origin}/` },
+      isPartOf: blog,
+      ...(withdrawn ? {} : { abstract: colophon(e) }),
+    };
+    pages.push({ meta: { path: `/log/${e.slug}`, title: `${e.id}: ${e.title}`, description, author: `${e.author} (automated)`, ogType: "article", jsonLd: [ld] }, world: LOG_WORLD, sheet: "log-entry", entry: e });
+  }
+  if (log.standing) pages.push({ meta: { path: `/log/${STANDING_SLUG}`, title: log.standing.title, description: log.standing.summary, author: `${log.standing.author} (automated)` }, world: LOG_WORLD, sheet: "log-standing" });
+
   for (const page of pages) await writePage(out, page.meta.path, renderStagePage(c, css, page));
   await writePage(out, "/cv", renderCv(c, cvCss));
   await copyStage(out);
 
   const paths = [...pages.map((p) => p.meta.path), "/cv"];
-  const sitemapOrder = ["/", "/projects", "/writing", ...paths.filter((p) => p.startsWith("/writing/")), "/talks", "/cv", ...paths.filter((p) => p.startsWith("/projects/"))];
+  const sitemapOrder = ["/", "/projects", "/writing", ...paths.filter((p) => p.startsWith("/writing/")), "/log", ...paths.filter((p) => p.startsWith("/log/")), "/talks", "/cv", ...paths.filter((p) => p.startsWith("/projects/"))];
+  const missing = paths.filter((p) => !sitemapOrder.includes(p));
+  if (missing.length) throw new Error(`Pages missing from the sitemap order: ${missing.join(", ")}`);
   // <lastmod> only where a real date exists: a story's own date, and for a project page the release
   // date of the App Store version its facts describe. Every other URL goes without one.
   const lastmod = new Map<string, string>();
   const day = (value: string | undefined) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? "") ? value! : "");
   for (const page of pages) if (page.story) { const d = day(isoDate(page.story.date)); if (d) lastmod.set(page.meta.path, d); }
+  for (const e of log.entries) lastmod.set(`/log/${e.slug}`, lastChanged(e));
+  if (log.entries.length) lastmod.set("/log", log.entries.map(lastChanged).concat(log.standing ? [log.standing.updated] : []).sort().pop()!);
+  if (log.standing) lastmod.set(`/log/${STANDING_SLUG}`, log.standing.updated);
   for (const w of worlds) {
     const ids = w.slug === "gaming-benchmark" ? benchmarkGames.map((g) => g.appStoreId) : w.appStoreId ? [w.appStoreId] : [];
     const d = ids.map((id) => day(c.store[id]?.versionDate)).filter(Boolean).sort().pop();
@@ -88,6 +117,12 @@ export async function renderPublicSite(out: string): Promise<string[]> {
     "## Writing", "",
     ...c.merged.stories.map((s) => `- [${s.title}](${origin}/writing/${s.slug}): ${s.description}`),
     ...c.merged.articles.map((a) => `- [${a.title}](${a.href})`), "",
+    "## Agent log", "",
+    `> Written and published automatically by AI agents from Tom's build records; each entry is reviewed by a model from another company. Tom sets the rules and can pull any entry, but did not write them. Index: ${origin}/log`, "",
+    ...log.entries.map((e) => e.status === "withdrawn"
+      ? `- [${e.id}: ${e.title}](${origin}/log/${e.slug}) (${logFormat(e)}, ${e.published}): withdrawn on ${e.withdrawn}.`
+      : `- [${e.id}: ${e.title}](${origin}/log/${e.slug}) (${logFormat(e)}, ${e.published}): ${e.summary}`),
+    ...(log.standing ? [`- [${log.standing.title}](${origin}/log/${STANDING_SLUG}): ${log.standing.summary}`] : []), "",
     "## More", "",
     `- [Talks](${origin}/talks)`, `- [CV](${origin}/cv)`, "",
   ].join("\n");

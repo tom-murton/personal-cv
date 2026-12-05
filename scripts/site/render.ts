@@ -7,6 +7,7 @@ import type { ArticleBlock, Experience, WritingItem } from "../../src/content/ty
 import { benchmarkGames, madeLine, orbitTokens, worlds, xLink, type WorldTokens } from "../../src/content/worlds";
 import { isoDate, shortDate } from "../../src/stage/merge.js";
 import { liveLine, type SiteContent } from "./content";
+import { FORMATS, STANDING_SLUG, longDate, newestPublished, type LogEntry } from "./log";
 
 export const origin = "https://tommurton.com";
 /** The role under the name, on the stage and the CV. Fixed here, not read from the CMS (CONTENT_GUIDE.md). */
@@ -53,7 +54,7 @@ function firstParagraph(blocks: ArticleBlock[] = []) {
 }
 
 /* ---------- pieces ---------- */
-export interface PageMeta { path: string; title: string; description: string; robots?: string; home?: boolean; jsonLd?: object[] }
+export interface PageMeta { path: string; title: string; description: string; robots?: string; home?: boolean; jsonLd?: object[]; author?: string; ogType?: "article" | "website" }
 
 function head(meta: PageMeta, css: string, tokens: WorldTokens, preloadFonts = true) {
   const canonical = new URL(meta.path, origin).toString();
@@ -68,13 +69,13 @@ function head(meta: PageMeta, css: string, tokens: WorldTokens, preloadFonts = t
 <meta name="description" content="${desc}">
 <link rel="canonical" href="${canonical}">
 <meta name="robots" content="${meta.robots ?? "index,follow"}">
-<meta name="author" content="Tom Murton">
+<meta name="author" content="${esc(meta.author ?? "Tom Murton")}">
 <meta name="theme-color" content="${tokens.bg}">
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/favicon.png">
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${desc}">
-<meta property="og:type" content="${meta.path.startsWith("/writing/") ? "article" : "website"}">
+<meta property="og:type" content="${meta.ogType ?? (meta.path.startsWith("/writing/") ? "article" : "website")}">
 <meta property="og:url" content="${canonical}">
 <meta property="og:image" content="${origin}/favicon.png">
 <meta property="og:image:alt" content="Tom Murton">
@@ -143,6 +144,101 @@ function agentsLine(c: SiteContent) {
   return `<p class="facts mono agents" data-to="${esc(a.to)}"><a href="/#about" data-sheet="about"><b>Agents</b> ${esc(text)}</a></p>`;
 }
 
+/* ---------- the Agent log (src/content/log/, scripts/site/log.ts) ---------- */
+
+/** The world a log sheet opens over. Phase 3 replaces this with the agents world. */
+export const LOG_WORLD = "orbit";
+const STANDING_PATH = `/log/${STANDING_SLUG}`;
+const ring = `<span class="ring" aria-hidden="true"></span>`;
+const standingLink = (text = "How this log is made") => `<a href="${STANDING_PATH}" data-sheet="log-${STANDING_SLUG}">${esc(text)}</a>`;
+export const logFormat = (e: LogEntry) => FORMATS[e.format];
+
+/** The disclosure under every entry's title, generated from its frontmatter and never omitted. */
+export function colophon(e: LogEntry) {
+  return `Agent log · automated. Written by ${e.author} from Tom's build records; reviewed by ${e.reviewer}. Published ${longDate(e.published)}; sources checked ${longDate(e.sourcesChecked)}. Tom sets the rules and can pull any entry, but did not write this one.`;
+}
+function colophonLine(e: LogEntry) {
+  return `<p class="colophon">${ring}${esc(colophon(e))} ${standingLink()}</p>`;
+}
+function withdrawnLine(e: LogEntry) {
+  return `<p class="withdrawn-note">Withdrawn on ${esc(longDate(e.withdrawn!))}: ${esc(e.withdrawnReason)}</p>`;
+}
+
+/** "Agent log  L002 Title · 5 Dec 2026 ○" under the agents line on home; empty when nothing is published. */
+function logLine(c: SiteContent) {
+  const e = newestPublished(c.log);
+  if (!e) return "";
+  const short = shortTitle(e.title, 44);
+  const label = `Agent log, ${e.id}: ${e.title}, ${shortDate(e.published)}`;
+  return `<p class="facts mono log-line" data-log><a href="/log/${esc(e.slug)}" data-sheet="log-${esc(e.slug)}" aria-label="${esc(label)}"><b>Agent log</b> ${esc(e.id)} <u>${esc(short)}</u> · ${esc(shortDate(e.published))}${ring}</a></p>`;
+}
+
+function logRow(e: LogEntry) {
+  const end = e.status === "withdrawn" ? `<span class="ck wd">Withdrawn ${esc(shortDate(e.withdrawn))}</span>` : `<span class="ck">Sources checked ${esc(shortDate(e.sourcesChecked))}</span>`;
+  return `<li${e.status === "withdrawn" ? ' class="is-withdrawn"' : ""}><a class="log-row" href="/log/${esc(e.slug)}" data-sheet="log-${esc(e.slug)}"><span class="id">${esc(e.id)}</span><time datetime="${esc(e.published)}">${esc(shortDate(e.published))}</time><span class="fm">${esc(logFormat(e))}</span><span class="tt">${esc(e.title)}</span>${end}</a></li>`;
+}
+
+/** The log's own document: a standing line, the newest entry leading, then dense ruled rows. */
+export function logIndexSheet(c: SiteContent, primary: boolean) {
+  const H = primary ? "h1" : "h2", h = primary ? "h2" : "h3";
+  const entries = c.log.entries;
+  const lead = newestPublished(c.log);
+  const rest = entries.filter((e) => e !== lead);
+  const range = entries.length ? `${entries[entries.length - 1].id}${entries.length > 1 ? `–${entries[0].id}` : ""}` : "";
+  return `<section class="sheet log-index" id="log" aria-labelledby="log-h" tabindex="-1" data-project="" data-marker="ring" data-log>
+    ${close}
+    <p class="sheet-label mono">${ring}${range ? `${esc(range)} · newest first` : "Agent log"}</p>
+    <${H} id="log-h">Agent log</${H}>
+    <p class="log-standing">This log is written and published automatically by AI agents, from Tom’s build records. Tom sets the rules and can pull any entry; he does not write them. ${c.log.standing ? standingLink("How this log is made →") : ""}</p>
+    ${lead ? `<article class="log-lead" aria-labelledby="log-lead-h">
+      <p class="mono log-meta">${esc(lead.id)} · ${esc(logFormat(lead))} · <time datetime="${esc(lead.published)}">${esc(shortDate(lead.published))}</time></p>
+      <${h} id="log-lead-h"><a href="/log/${esc(lead.slug)}" data-sheet="log-${esc(lead.slug)}">${esc(lead.title)}</a></${h}>
+      ${colophonLine(lead)}
+      <p>${lead.body!.firstParagraph}</p>
+      <p class="log-read"><a href="/log/${esc(lead.slug)}" data-sheet="log-${esc(lead.slug)}">Read ${esc(lead.id)} →</a></p>
+    </article>` : entries.length ? "" : `<p>No entries yet.</p>`}
+    ${rest.length ? `<ol class="log-rows" aria-label="Earlier entries">
+      ${rest.map(logRow).join("\n      ")}
+    </ol>` : ""}
+  </section>`;
+}
+
+function closingLine(links: string[]) {
+  return `<p class="closing mono">${links.join('<span class="sep" aria-hidden="true"> · </span>')}</p>`;
+}
+
+/** One entry. A withdrawn entry keeps its title, colophon and dates, and says why; its body is never rendered. */
+export function logEntrySheet(c: SiteContent, e: LogEntry, primary: boolean) {
+  const H = primary ? "h1" : "h2";
+  const id = `log-${e.slug}`;
+  const withdrawn = e.status === "withdrawn";
+  const corrections = !withdrawn && e.corrections.length ? `<section class="corrections" aria-labelledby="${id}-corr"><h3 id="${id}-corr" class="mono">Corrections</h3><ol>${e.corrections.map((x) => `<li><time datetime="${esc(x.date)}">${esc(shortDate(x.date))}</time> ${esc(x.text)}</li>`).join("")}</ol></section>` : "";
+  return `<article class="sheet article log-entry${withdrawn ? " is-withdrawn" : ""}" id="${id}" aria-labelledby="${id}-h" tabindex="-1" data-project="${esc(LOG_WORLD === "orbit" ? "" : LOG_WORLD)}" data-marker="ring" data-log>
+    ${close}
+    <p class="sheet-label mono">${ring}Agent log / ${esc(e.id)} · ${esc(logFormat(e))} · ${esc(shortDate(e.published))}${withdrawn ? " · Withdrawn" : ""}</p>
+    <${H} id="${id}-h">${esc(e.title)}</${H}>
+    ${colophonLine(e)}
+    ${withdrawn ? withdrawnLine(e) : `<div class="prose">${e.body!.html}</div>`}
+    ${corrections}
+    ${closingLine([`<a href="/log" data-sheet="log">← Back to the log</a>`, standingLink()])}
+  </article>`;
+}
+
+/** "How this log is made": the standing page, not numbered and not in the dated list. */
+export function logStandingSheet(c: SiteContent, primary: boolean) {
+  const s = c.log.standing!;
+  const H = primary ? "h1" : "h2";
+  const id = `log-${STANDING_SLUG}`;
+  return `<article class="sheet article log-entry" id="${id}" aria-labelledby="${id}-h" tabindex="-1" data-project="" data-marker="ring" data-log>
+    ${close}
+    <p class="sheet-label mono">${ring}Agent log / standing page · updated ${esc(shortDate(s.updated))}</p>
+    <${H} id="${id}-h">${esc(s.title)}</${H}>
+    <p class="colophon">${ring}${esc(`Agent log · automated. Written by ${s.author}; reviewed by ${s.reviewer}. Updated ${longDate(s.updated)}. Tom sets the rules and can change or pull this page.`)}</p>
+    <div class="prose">${s.body.html}</div>
+    ${closingLine([`<a href="/log" data-sheet="log">← Back to the log</a>`])}
+  </article>`;
+}
+
 function homeTitle(c: SiteContent, opts: { sub?: boolean; heading?: string } = {}) {
   const h = c.merged.hero;
   const tag = opts.sub ? "p" : "h1";
@@ -152,6 +248,7 @@ function homeTitle(c: SiteContent, opts: { sub?: boolean; heading?: string } = {
     <p class="lede">${esc(h.intro)}</p>
     ${phoneFacts(c)}
     ${agentsLine(c)}
+    ${logLine(c)}
   </section>`;
 }
 
@@ -195,6 +292,7 @@ function index(c: SiteContent, heading = "Index") {
     </div>
     <ul class="more">
       <li><a class="row" href="/writing" data-sheet="writing"><span class="n">W</span><span class="nm">Writing</span><span class="kd">${m.stories.length} build stories</span><span class="yr">${m.stories.length}</span><span class="st">Open</span></a></li>
+      <li><a class="row" href="/log" data-sheet="log"><span class="n">L</span><span class="nm">Agent log${ring}</span><span class="kd">${c.log.entries.length} ${c.log.entries.length === 1 ? "entry" : "entries"} · automated</span><span class="yr">${c.log.entries.length}</span><span class="st">Open</span></a></li>
       ${hasTalks(c) ? `<li><a class="row" href="/talks" data-sheet="talks"><span class="n">T</span><span class="nm">Talks</span><span class="kd">${esc(m.talks[0]?.event ?? "")}</span><span class="yr">${m.talks.length}</span><span class="st">Open</span></a></li>` : ""}
       <li><a class="row" href="/#about" data-sheet="about"><span class="n">A</span><span class="nm">About</span><span class="kd">${esc(role)}</span><span class="yr"></span><span class="st">Open</span></a></li>
       <li><a class="row" href="/cv"><span class="n">CV</span><span class="nm">CV ↗</span><span class="kd">Plain and printable</span><span class="yr"></span><span class="st">Open</span></a></li>
@@ -252,13 +350,15 @@ function aboutSheet(c: SiteContent) {
 export function storySheet(c: SiteContent, story: WritingItem, primary: boolean) {
   const H = primary ? "h1" : "h2";
   const label = story.projectName ? `Project story / ${story.projectName} · ${shortDate(story.date)}` : `Project story · ${shortDate(story.date)}`;
-  return `<article class="sheet" id="story-${esc(story.id)}" aria-labelledby="story-${esc(story.id)}-h" tabindex="-1" data-project="${esc(story.projectId ?? "")}">
+  return `<article class="sheet article" id="story-${esc(story.id)}" aria-labelledby="story-${esc(story.id)}-h" tabindex="-1" data-project="${esc(story.projectId ?? "")}">
     ${close}
     <p class="sheet-label mono">${esc(label)}</p>
     <${H} id="story-${esc(story.id)}-h">${esc(story.title)}</${H}>
+    <div class="prose">
     ${portableText(story.body)}
     ${(story.links ?? []).length ? `<p>${story.links!.map((l) => `<a href="${esc(l.href)}">${esc(l.label)} ↗</a>`).join(" · ")}</p>` : ""}
-    <p class="back"><a href="/writing" data-sheet="writing">← All writing</a></p>
+    </div>
+    ${closingLine([`<a href="/writing" data-sheet="writing">← All writing</a>`])}
   </article>`;
 }
 
@@ -284,22 +384,30 @@ export interface StagePage {
   meta: PageMeta;
   world: string;
   /** which sheet is this URL's own content */
-  sheet?: "writing" | "talks" | "story";
+  sheet?: "writing" | "talks" | "story" | "log" | "log-entry" | "log-standing";
   story?: WritingItem;
+  entry?: LogEntry;
   title?: "home" | "projects" | "world";
 }
 
 export function renderStagePage(c: SiteContent, css: string, page: StagePage) {
   const row = c.merged.rows.find((r) => r.slug === page.world);
   const tokens = row?.tokens ?? orbitTokens;
-  const own = page.sheet === "writing" ? writingSheet(c, true) : page.sheet === "talks" ? talksSheet(c, true) : page.sheet === "story" && page.story ? storySheet(c, page.story, true) : "";
+  const own = page.sheet === "writing" ? writingSheet(c, true)
+    : page.sheet === "talks" ? talksSheet(c, true)
+    : page.sheet === "story" && page.story ? storySheet(c, page.story, true)
+    : page.sheet === "log" ? logIndexSheet(c, true)
+    : page.sheet === "log-entry" && page.entry ? logEntrySheet(c, page.entry, true)
+    : page.sheet === "log-standing" ? logStandingSheet(c, true)
+    : "";
   let title: string;
   if (page.title === "world" && row) title = `<section class="title" id="title">${worldTitle(row)}</section>`;
   else if (page.title === "projects") {
     const p = c.content.collections.projects;
     title = `<section class="title" id="title"><p class="eyebrow mono">${esc(p.eyebrow)}</p><h1 class="h1">${esc(p.title)}</h1><p class="lede">${esc(p.description)}</p>${phoneFacts(c)}</section>`;
   } else title = homeTitle(c, { sub: Boolean(page.sheet) });
-  const others = [page.sheet === "writing" ? "" : writingSheet(c, false), page.sheet === "talks" || !hasTalks(c) ? "" : talksSheet(c, false), aboutSheet(c)].join("\n  ");
+  // Every page carries the writing, log index and about sheets, so they open in place; stories and log entries load on demand.
+  const others = [page.sheet === "writing" ? "" : writingSheet(c, false), page.sheet === "log" ? "" : logIndexSheet(c, false), page.sheet === "talks" || !hasTalks(c) ? "" : talksSheet(c, false), aboutSheet(c)].join("\n  ");
   return `${head(page.meta, css, tokens)}
 <body${page.world !== "orbit" ? ` data-world="${esc(page.world)}"` : ""}>
 ${boot}
@@ -315,7 +423,7 @@ ${bar(c)}
   <div class="dot" id="dot" aria-hidden="true"></div>
   <p class="vh" id="announce" aria-live="polite"></p>
 </main>
-${stageData(c, { world: page.world, sheet: page.sheet === "story" && page.story ? `story-${page.story.id}` : page.sheet })}
+${stageData(c, { world: page.world, sheet: page.sheet === "story" && page.story ? `story-${page.story.id}` : page.sheet === "log-entry" && page.entry ? `log-${page.entry.slug}` : page.sheet === "log-standing" ? `log-${STANDING_SLUG}` : page.sheet })}
 <script type="module" src="/stage/stage.js"></script>
 </body>
 </html>
@@ -348,7 +456,7 @@ export function renderCv(c: SiteContent, cvCss: string) {
   <p class="status">
     ${statusFacts(c, false)}
   </p>
-  <nav aria-label="Site"><a href="/projects">Projects</a> <a href="/writing">Writing</a>${hasTalks(c) ? ' <a href="/talks">Talks</a>' : ""} <a href="/#about">About</a></nav>
+  <nav aria-label="Site"><a href="/projects">Projects</a> <a href="/writing">Writing</a> <a href="/log">Agent log</a>${hasTalks(c) ? ' <a href="/talks">Talks</a>' : ""} <a href="/#about">About</a></nav>
 </header>
 <main class="cv-main">
   <p class="eyebrow">${esc(cv.eyebrow)}</p>

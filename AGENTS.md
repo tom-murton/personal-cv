@@ -43,6 +43,14 @@ Read only the guide relevant to the task. Do not duplicate these documents in th
   sentence only: never a title, branch name or repository name. The build drops the line when the
   file is missing, malformed or its window ended more than 14 days ago, and `stage.js` hides it
   client-side by the line's `data-to` date on the same rule.
+- The Agent log (`/log`) is Markdown in `src/content/log/`, never Sanity: one file per entry plus the
+  standing page `_how-this-log-is-made.md`. `scripts/site/log.ts` validates every entry and fails the build
+  on anything malformed; `scripts/site/markdown.ts` renders the supported Markdown subset (no dependency).
+  Entries are written and published automatically by AI agents under Tom's standing approval of 5 Dec
+  2026; drafts and reviews stay in the private Marketing-tool repository and never enter this public
+  repo, because a pushed branch or PR here is already publication. Format, frontmatter, footnotes,
+  corrections and withdrawal: `CONTENT_GUIDE.md`, "Agent log". `refresh.js` must never touch an element
+  inside `[data-log]`.
 - `src/stage/` is the browser code and stylesheet: `stage.js` (engine), `merge.js` (shared
   content rules, also used by the build), `refresh.js` (client refresh from Sanity's CDN) and
   `worlds/` (one module per world). Sibling sites' loops are vendored, unedited, in
@@ -91,11 +99,14 @@ configuration or deployments.
 
 ## Validation
 
-- There are no unit tests. All code changes: run `npm run lint`, then `npm run build` (which prints
-  the page and world counts; at the time of writing 22 pages and 11 worlds, so update this when
-  they change) and `npm run test:site`. `test:site` (`scripts/verify-site.mjs`) checks the built
-  `dist/`: every sitemap URL has a rendered page with a title and self-referencing canonical, and
-  internal links resolve. `node scripts/verify-levelbest-migration.mjs` checks the `/apps/level-best/`
+- All code changes: run `npm run lint`, then `npm run build` (which prints the page and world counts)
+  and `npm run test:site`. `test:site` first runs the unit tests for the log's Markdown and entry
+  validation (`scripts/site/log.test.ts`, via `tsx --test`), then `scripts/verify-site.mjs` checks the
+  built `dist/`: every sitemap URL has a rendered page with a title and self-referencing canonical,
+  internal links resolve, the page count is exact, every log entry is in the sitemap and `llms.txt` with
+  its colophon, and no log page holds an email address. The count is `FIXED_PAGES` (23 at the time of
+  writing: 22 pages plus `/log`; update it when a world or a Sanity story is added) plus one per entry
+  file plus the standing page, so adding a log entry never needs a test edit. `node scripts/verify-levelbest-migration.mjs` checks the `/apps/level-best/`
   redirects.
 - Site and Studio structural changes: run `npm run build:all`.
 - CMS mapping or seed changes: run `npm run cms:verify`.
@@ -104,7 +115,7 @@ configuration or deployments.
 - For visual changes, inspect the affected routes rather than relying on compilation alone.
   `npm run build` then `node scripts/preview-server.mjs 4609` serves `dist/` with the
   `vercel.json` redirects, rewrites and 404 applied. Review aids: `?w=<world>&t=<seconds>`
-  freezes a world, `?sheet=writing|about` opens a sheet (`talks` too once there is a second talk;
+  freezes a world, `?sheet=writing|log|about` opens a sheet (`talks` too once there is a second talk;
   until then it sends you to `/talks`), `?static=1` skips the CMS refresh.
 
 ## Publishing and deployment
