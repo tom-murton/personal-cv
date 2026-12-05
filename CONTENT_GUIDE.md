@@ -4,7 +4,7 @@ The public site is a long home page in chapters plus ordinary pages for each app
 
 ## What the Studio still controls, and what it no longer does
 
-Still editable and used: project names, kinds, years and summaries (each project page's line), project links, the homepage about text (shown under "About" in home's Elsewhere chapter, as written), stories and their bodies, articles, talks, the CV and collection order for writing, talks and the CV.
+Still editable and used: project names, kinds, years and summaries (each project page's line), project links, the homepage about text (shown on `/about`, as written; its first sentence is home's pointer to About me), stories and their bodies, articles, talks, the CV and collection order for writing, talks and the CV.
 
 No longer used by the public site: the hero headline, accent, introduction and eyebrow; the homepage writing, talks and about titles; the collection page titles and introductions for projects, writing and talks; theme colours, type scale, density, card height, corners, grid gaps, hero backdrop, motion, homepage project rows and artwork presets. The project order, links and each app's plain one-line description on home (`plain`) live in `src/content/worlds.ts`. A project's status and fact line come from the App Store lookup at build whenever the project has a listing, whatever the CMS says.
 
@@ -15,8 +15,10 @@ Fixed in code, whatever the Studio says:
 - Home's counts are generated at build: "ten apps and games" is the number of listings this build's App Store lookup returned (if the lookup fails, the sentence and the caption are left out rather than showing a stale count), the latest release comes from `src/content/generated/app-store.json`, the newest Agent log entry from `src/content/log/` and "I wrote" from the newest story.
 - Row 06, **The agents**, is fixed in `src/content/worlds.ts`: its name, kind, year, status, line, fact and note never come from Sanity, even though Sanity still holds the old **Marketing Engine** project. Editing or republishing that Sanity record changes nothing on the public site. Its content is home's "How I build them" section, and `/projects/the-agents` carries the same section with the story linked to it ("Trying to make AI app videos without the AI slop"). The old URL `/projects/marketing-engine` is a static pointer to `/projects/the-agents`.
 - The figure in "How I build them" comes from `src/content/generated/agents.json` (see `AGENTS.md`), not from Sanity, and is dropped once its window ended more than 14 days ago. The repositories it counts live in a local config file, not in this repo.
-- **Build notes on X** (in home's Elsewhere chapter) come from `src/content/generated/x.json`, written by `node scripts/x/generate.mjs` from a private config (see `AGENTS.md`), not from Sanity: each post's date, its first sentence and a link to it, then the profile link and the line "These posts are drafted by Tom's agents in his voice and go out under his standing approval." The block and its disclosure always appear together, and disappear together when the file is missing or empty.
-- Elsewhere shows the first talk from the talks collection; `/talks` lists them all.
+- **Build notes on X** (at the end of home's Apps chapter, beside WeEvolve and X) come from `src/content/generated/x.json`, written by `node scripts/x/generate.mjs` from a private config (see `AGENTS.md`), not from Sanity: each post's date, its first sentence and a link to it, then the profile link and the line "These posts are drafted by Tom's agents in his voice and go out under his standing approval." The block and its disclosure always appear together, and disappear together when the file is missing or empty.
+- Home's apps sit in Tom's three groups (`appGroups` in `src/content/worlds.ts`: Main apps, Also going, Experiments, with his line for each). Move an app between groups there; the build and `npm run test:site` follow it. The main apps get large scenes built from real screenshots in `src/stage/img/shots/`.
+- **Marketing** films are listed in `src/content/films.ts` (source, poster, size, one plain caption) with the files in `public/films/`, each under about 4 MB. They play only when pressed: no autoplay, nothing loads before. An empty list shows the section's text alone.
+- `/about` shows every talk from the talks collection and the first five CV roles (titles and years only, no employer); `/talks` and `/cv` keep the full lists.
 - Each project page whose fact line comes from the App Store shows "Store facts checked" with the date its own listing was last returned by a lookup; a listing a lookup did not return keeps its old facts and old date.
 
 TachoClear, CutRoof, PAT Logbook, Come Bye and WeEvolve are not yet Sanity records; their copy is in `src/content/worlds.ts` (`fallback`). Once a Sanity project with the same slug is published and added to the projects collection, Sanity's copy wins.
@@ -113,7 +115,7 @@ The import currently prepares 31 deterministically named portfolio documents. It
 
 ### Homepage
 
-Home's structure, order and wording are set in code (`scripts/site/render.ts`, `src/content/worlds.ts`), not in Sanity. From **Homepage** only the about text still appears (under "About" in Elsewhere). Section order, visibility, featured items, project rows, the hero fields and section titles no longer change the public site.
+Home's structure, order and wording are set in code (`scripts/site/render.ts`, `src/content/worlds.ts`), not in Sanity. From **Homepage** only the about text still appears (on `/about`). Section order, visibility, featured items, project rows, the hero fields and section titles no longer change the public site.
 
 ### Projects, writing, talks and CV
 
