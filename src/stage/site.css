@@ -139,6 +139,11 @@ html.js .title{position:fixed;z-index:5;left:var(--pad);bottom:clamp(1.2rem,3.4v
 html.js .title .h1{font-size:clamp(2.8rem,min(7.2vw,11.4vh),6.6rem)}
 html.js .title .eyebrow{margin-bottom:.7rem}
 html.js .title .lede{margin-top:.9rem;max-width:32em}
+/* The checked line must not push a world's title up into its scene: the block gives the height back in its margins. */
+html.js .title .facts{margin-top:.7rem}
+html.js .title .facts+.checked{margin-top:0}
+html.js .title .note{margin-top:.3rem}
+html.js .title .links{margin-top:.7rem}
 
 /* Chrome over the stage is white with difference blending: always the inverse of the world behind it, mid-flood included. */
 @supports (mix-blend-mode:difference){
@@ -189,6 +194,8 @@ html.js.sheet-open .dot{z-index:9;cursor:default}
   html.js .scene,html.js .module-box{height:27svh}
   html.js .title{top:calc(var(--bar) + 27svh + .8rem)}
   html.js .title .lede{font-size:.95rem;line-height:1.35}
+  html.js .title .h1{font-size:clamp(2rem,9.6vw,2.6rem)}
+  html.js .title .links{margin-top:.7rem}
 }
 @media (max-height:46rem) and (min-width:46.01rem){
   html.js .index{top:calc(var(--bar) + .6rem)}

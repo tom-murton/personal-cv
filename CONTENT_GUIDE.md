@@ -87,9 +87,9 @@ New projects can use an uploaded image with a focal point and accessibility desc
 
 Open **Site settings & appearance** to edit:
 
-- name, descriptor and homepage hero copy;
+- name and homepage hero headline, accent and introduction (the descriptor and the hero eyebrow are no longer shown: see "Fixed in code" above);
 - primary navigation and social links, including their order;
-Of the Studio's other appearance controls (background, surface, text, accent and divider colours, type scale, density, card height, corners, grid gap, hero backdrop and motion intensity), none changes the public site any more. They are kept for the archived `/designs` studies and for recovery. Only name, descriptor, hero copy, navigation and social links apply.
+Of the Studio's other appearance controls (background, surface, text, accent and divider colours, type scale, density, card height, corners, grid gap, hero backdrop and motion intensity), none changes the public site any more. They are kept for the archived `/designs` studies and for recovery. Only name, the hero headline, accent and introduction, navigation and social links apply.
 
 ## Publishing behaviour
 
