@@ -17,7 +17,6 @@ const sourceHtml = await readFile(join(outputDirectory, "index.html"), "utf8");
 
 const legacyRedirects = [
   "/home / 308",
-  "/about /#about 308",
   "/work /cv 308",
   "/experience /cv 308",
   "/articles /writing 308",
