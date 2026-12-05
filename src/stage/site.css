@@ -463,11 +463,11 @@ a:focus-visible,summary:focus-visible{outline:2px solid var(--hand);outline-offs
   .shot figcaption{left:var(--pad);right:auto;bottom:54px}
   .open-body{padding-top:0;margin-top:-40px}
   .hello{font-size:clamp(36px,11.4vw,60px);line-height:.94}
-  .icons{gap:6px;flex-wrap:nowrap}
-  .icons a{flex:1 1 0;min-width:0}
+  .icons{gap:10px;display:grid;grid-template-columns:repeat(5,minmax(0,52px))}
+  .icons a{min-width:0}
   .icons img{width:100%;height:auto;aspect-ratio:1}
   .strip ul{grid-template-columns:minmax(0,1fr);gap:16px}
-  .strip a{padding:6px 0}
+  .strip a{display:flex;align-items:center;min-height:44px;padding:4px 0}
   .bar-over{background:linear-gradient(180deg,rgba(12,12,13,.6),rgba(12,12,13,0))}
   .who{flex-direction:column;align-items:flex-start;gap:5px;padding-top:6px}
   .who span{color:var(--chalk-2)}
