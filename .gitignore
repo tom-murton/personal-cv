@@ -38,3 +38,4 @@ dist/
 
 # Wrangler local state
 .wrangler
+worker/large-assets.json

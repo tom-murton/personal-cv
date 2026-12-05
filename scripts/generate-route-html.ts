@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { largeAssetLimit } from "./large-assets.mjs";
@@ -161,15 +162,21 @@ const pageDirectories = files
   .sort();
 const routeRewrites = pageDirectories.flatMap((path) => [`${path} ${path}/index.html 200`, `${path}/ ${path}/index.html 200`]);
 
-// Workers Static Assets refuses files over 25 MiB. Those are left out of the upload and served from R2
-// by worker/index.js; scripts/sync-large-assets.mjs uploads them during deploy.
-const largeAssets = [];
+// Workers Static Assets refuses files over 25 MiB. Those are left out of the upload (dist/.assetsignore)
+// and served from R2 by worker/index.js under a content-addressed key, so each deploy serves its own
+// copy. worker/large-assets.json (generated, not committed) is the Worker's list of them;
+// scripts/sync-large-assets.mjs uploads them during deploy.
+const largeAssets: Record<string, { key: string; etag: string; size: number }> = {};
 for (const entry of files) {
   const full = join(entry.parentPath, entry.name);
   const { size } = await stat(full);
-  if (size > largeAssetLimit) largeAssets.push(`/${relative(outputDirectory, full).split(sep).join("/")}`);
+  if (size <= largeAssetLimit) continue;
+  const path = `/${relative(outputDirectory, full).split(sep).join("/")}`;
+  const md5 = createHash("md5").update(await readFile(full)).digest("hex");
+  largeAssets[path] = { key: `${md5}${path}`, etag: `"${md5}"`, size };
 }
-await writeFile(join(outputDirectory, ".assetsignore"), largeAssets.map((path) => `${path.slice(1)}\n`).join(""));
+await writeFile(join(outputDirectory, ".assetsignore"), Object.keys(largeAssets).map((path) => `${path.slice(1)}\n`).join(""));
+await writeFile(join(process.cwd(), "worker", "large-assets.json"), `${JSON.stringify(largeAssets, null, 2)}\n`);
 
 // Cloudflare treats every rule after the first wildcard or placeholder as dynamic (at most 100, matched
 // after the exact rules). So exact rules come first and wildcards last.
@@ -177,4 +184,4 @@ const allRules = [...legacyRedirects, ...parameterisedRedirects, ...levelBestRed
 const isDynamic = (rule: string) => /[*:]/.test(rule.split(" ")[0]);
 await writeFile(join(outputDirectory, "_redirects"), `${[...allRules.filter((rule) => !isDynamic(rule)), ...allRules.filter(isDynamic)].join("\n")}\n`);
 
-console.log(`Generated ${publicPaths.length} public pages and ${privateRoutes.length} private route shells; ${pageDirectories.length} page directories routed; ${largeAssets.length} large file(s) for R2.`);
+console.log(`Generated ${publicPaths.length} public pages and ${privateRoutes.length} private route shells; ${pageDirectories.length} page directories routed; ${Object.keys(largeAssets).length} large file(s) for R2.`);
