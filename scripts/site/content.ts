@@ -10,7 +10,7 @@ import { portfolioContentQuery } from "../../src/sanity/query";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { benchmarkGames, worlds } from "../../src/content/worlds";
-import { merge, shortDate } from "../../src/stage/merge.js";
+import { merge } from "./merge.js";
 import { fetchAppStore, type StoreFact } from "./fetch-app-store";
 import { loadLog, type Log } from "./log";
 
@@ -87,9 +87,8 @@ export async function loadX(): Promise<XNotes | null> {
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 /** A count as a word up to twelve, then as digits. */
 export function countWord(n: number) { return NUMBER_WORDS[n] ?? String(n); }
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-/** "Ten apps and games live on the App Store": the count is the listings this build's lookup returned. */
-export function liveLine(n: number) { return `${capital(countWord(n))} ${n === 1 ? "app or game" : "apps and games"} live on the App Store`; }
+/** "Ten": a count as a capitalised word up to twelve, then as digits. */
+export function capitalCount(n: number) { const w = countWord(n); return w.charAt(0).toUpperCase() + w.slice(1); }
 
 export interface SiteContent {
   source: "sanity" | "local";
@@ -117,9 +116,8 @@ export async function loadContent(): Promise<SiteContent> {
   console.log(`Content: ${sanity ? `Sanity ${sanityProjectId}/${sanityDataset}` : "checked-in fallback"}.`);
   const writingOrder = content.collections.writing.items;
   const merged = merge({ hero: content.site.hero, projects: content.collections.projects.items.concat(content.projects.filter((p) => !content.collections.projects.items.includes(p))), writing: writingOrder, talks: content.collections.talks.items }, worlds, store, benchmarkGames);
-  // Home's eyebrow is a generated fact, not the CMS field: the count of live listings (CONTENT_GUIDE.md).
+  // Home's "Ten apps and games" is a generated fact: the listings this build's lookup returned (CONTENT_GUIDE.md).
   const liveCount = lookup.listed.length;
-  if (liveCount > 0) merged.hero.eyebrow = `${liveLine(liveCount)} · built and run with AI agents`;
   const section = <K extends string>(kind: K) => content.homeSections.find((s) => s.kind === kind) as { title?: string; body?: string } | undefined;
   return {
     source: sanity ? "sanity" : "local",

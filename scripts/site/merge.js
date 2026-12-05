@@ -1,8 +1,7 @@
 /*
- * One set of rules for turning published content into what the stage shows. The build runs it on
- * the Sanity response (or the checked-in fallback); the browser runs it again on a fresh Sanity
- * response after load, so an edit published in the Studio appears without a deploy and is never
- * undone by stale CMS fields.
+ * One set of rules for turning published content into what the site shows. The build runs it on the
+ * Sanity response (or the checked-in fallback). Since the December 2026 redesign nothing runs in the
+ * browser: content changes reach the site at the next build.
  *
  *   merge(content, worlds, store) -> { hero, rows, stories, articles, talks, shipped, wrote }
  *
@@ -15,7 +14,7 @@
  *   its record's fallback copy, so the rows that exist only here survive until Tom publishes them.
  * - A project whose App Store listing the lookup returned is Live with that version and date,
  *   whatever the CMS says. Such a row is marked storeFact, so its page can say when the facts were read.
- * - A world with `fixed` copy (the agents row) never takes its name, kind, year, status or line from
+ * - A row with `fixed` copy (the agents row) never takes its name, kind, year, status or line from
  *   Sanity, and its `aliases` (older slugs) still attach Sanity stories to it.
  * - The headline keeps its comma and a typographic apostrophe.
  */
@@ -106,7 +105,6 @@ export function merge(content, worlds, store, games) {
       note: w.note || "",
       site: site ? { href: site.href, label: site.label } : null,
       story: storyFor.get(w.slug) || "",
-      tokens: w.tokens,
     };
   });
 

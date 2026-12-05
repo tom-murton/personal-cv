@@ -1,10 +1,11 @@
 /*
- * Unit tests for the agents row (row 06, formerly Marketing Engine) and About's "Build notes on X". Run by
+ * Unit tests for the agents row (row 06, formerly Marketing Engine; since December 2026 home's "How I build
+ * them") and the "Build notes on X" block. Run by
  * `npm run test:site` before the dist/ checks. No network, no build needed.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { merge, worldFor } from "../../src/stage/merge.js";
+import { merge, worldFor } from "./merge.js";
 import { worlds } from "../../src/content/worlds";
 import { firstSentence } from "./render";
 import { select, stripTrailingHashtags, unsafe } from "../x/generate.mjs";
@@ -40,22 +41,6 @@ test("the story tagged with the old slug stays linked from row 06", () => {
   assert.equal(worldFor("lightscout", worlds), "lightscout");
   assert.equal(worldFor("no-such-row", worlds), "");
   assert.equal(worldFor(undefined, worlds), "");
-});
-
-test("the client refresh's merge, on the world records the browser receives, cannot bring the old name back", () => {
-  // refresh.js imports merge.js by its site path, so Node cannot load it; this is the shape its toContent() returns.
-  const content = {
-    hero: hostile.hero,
-    projects: [{ id: "marketing-engine", name: "Marketing Engine", summary: "old" }, { id: "the-agents", name: "Marketing Engine", summary: "new" }],
-    writing: [{ id: "s", title: "Story", date: "19 July 2026", articleType: "project-story", projectId: "marketing-engine" }],
-    talks: [],
-  };
-  // The browser receives the world records without their tokens and stills (render.ts stageData).
-  const clientWorlds = worlds.map(({ tokens: _t, still: _s, ...w }) => w);
-  const m = merge(content, clientWorlds, {}, []);
-  const row = m.rows.find((r) => r.slug === "the-agents");
-  assert.equal(row?.name, "The agents");
-  assert.equal(row?.story, "s");
 });
 
 test("a post's first sentence: decimals and quoted questions are not ends; long ones are cut at a word", () => {
