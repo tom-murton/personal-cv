@@ -1,5 +1,6 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
+import { join, relative, sep } from "node:path";
+import { largeAssetLimit } from "./large-assets.mjs";
 import { renderPublicSite } from "./site/build";
 
 interface RouteMetadata {
@@ -146,23 +147,34 @@ for (const route of privateRoutes) {
 // Every public URL is its own complete HTML document, rendered here from content fetched at build time.
 const publicPaths = await renderPublicSite(outputDirectory);
 
-const foldLitRedirects = [
-  "/apps/foldlit/privacy https://weevolve.app/foldlit/privacy/ 308",
-  "/apps/foldlit/privacy/* https://weevolve.app/foldlit/privacy/ 308",
-  "/apps/foldlit/support https://foldlit.weevolve.app/support/ 308",
-  "/apps/foldlit/support/* https://foldlit.weevolve.app/support/ 308",
-  "/apps/foldlit https://foldlit.weevolve.app/ 308",
-  "/apps/foldlit/* https://foldlit.weevolve.app/ 308",
-];
+// The FoldLit redirects (/apps/foldlit, /privacy and /support, each with anything below them) are in
+// worker/index.js: Cloudflare does not reliably apply overlapping wildcard rules in file order.
 
-const routeRewrites = [...publicPaths.filter((path) => path !== "/"), ...privateRoutes.map((route) => route.path)].flatMap((path) => [
-  `${path} ${path}/index.html 200`,
-  `${path}/ ${path}/index.html 200`,
-]);
+const files = (await readdir(outputDirectory, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile());
 
-await writeFile(
-  join(outputDirectory, "_redirects"),
-  `${[...legacyRedirects, ...parameterisedRedirects, ...foldLitRedirects, ...levelBestRedirects, "/ /index.html 200", ...routeRewrites].join("\n")}\n`,
-);
+// Every directory with an index.html is served at its bare path and with a trailing slash, as Vercel
+// does. Scanning dist/ also covers pages copied from public/ (such as /apps/come-bye/press) and pages
+// the renderer writes but does not list (such as /projects/level-best).
+const pageDirectories = files
+  .filter((entry) => entry.name === "index.html" && entry.parentPath !== outputDirectory)
+  .map((entry) => `/${relative(outputDirectory, entry.parentPath).split(sep).join("/")}`)
+  .sort();
+const routeRewrites = pageDirectories.flatMap((path) => [`${path} ${path}/index.html 200`, `${path}/ ${path}/index.html 200`]);
 
-console.log(`Generated ${publicPaths.length} public pages and ${privateRoutes.length} private route shells.`);
+// Workers Static Assets refuses files over 25 MiB. Those are left out of the upload and served from R2
+// by worker/index.js; scripts/sync-large-assets.mjs uploads them during deploy.
+const largeAssets = [];
+for (const entry of files) {
+  const full = join(entry.parentPath, entry.name);
+  const { size } = await stat(full);
+  if (size > largeAssetLimit) largeAssets.push(`/${relative(outputDirectory, full).split(sep).join("/")}`);
+}
+await writeFile(join(outputDirectory, ".assetsignore"), largeAssets.map((path) => `${path.slice(1)}\n`).join(""));
+
+// Cloudflare treats every rule after the first wildcard or placeholder as dynamic (at most 100, matched
+// after the exact rules). So exact rules come first and wildcards last.
+const allRules = [...legacyRedirects, ...parameterisedRedirects, ...levelBestRedirects, "/ /index.html 200", ...routeRewrites];
+const isDynamic = (rule: string) => /[*:]/.test(rule.split(" ")[0]);
+await writeFile(join(outputDirectory, "_redirects"), `${[...allRules.filter((rule) => !isDynamic(rule)), ...allRules.filter(isDynamic)].join("\n")}\n`);
+
+console.log(`Generated ${publicPaths.length} public pages and ${privateRoutes.length} private route shells; ${pageDirectories.length} page directories routed; ${largeAssets.length} large file(s) for R2.`);
