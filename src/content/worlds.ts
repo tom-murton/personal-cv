@@ -1,9 +1,9 @@
 /*
  * The stage's own record of each world: order, colours, title face, caption, links and the
  * App Store listing that decides its status. Names, kinds, years and lines come from Sanity
- * for the six projects already published there; the four rows that are new to the site
- * (TachoClear, CutRoof, PAT Logbook, WeEvolve) carry their copy here until Tom publishes
- * Sanity records for them. Each new line is that product's own live site headline.
+ * for the six projects already published there; the rows that are not Sanity records
+ * (TachoClear, CutRoof, PAT Logbook, Come Bye, WeEvolve) carry their copy here until Tom
+ * publishes Sanity records for them. Each such line is that product's own published copy.
  */
 
 export interface WorldTokens {
@@ -60,7 +60,7 @@ export const worlds: WorldRecord[] = [
     tokens: { bg: "#0b1c1e", fg: "#f1e6c8", dim: "#9db3b0", accent: "#e3bd72", font: '"Bricolage Grotesque"', titleStyle: "text-transform:uppercase;letter-spacing:.03em;font-weight:500" },
   },
   {
-    slug: "rest-rise", no: "04", appStoreId: "6757304704", factPrefix: "Live on iOS and Android",
+    slug: "rest-rise", no: "04", appStoreId: "6757304704", factPrefix: "Live on the App Store",
     note: "Drag the orb to move the night on.",
     site: { href: "https://restrise.health/", label: "Visit Rest + Rise" },
     still: { src: "/stage/img/icons/rest-rise.png", alt: "Rest + Rise app icon" },
@@ -102,7 +102,18 @@ export const worlds: WorldRecord[] = [
     tokens: { bg: "#ffffff", fg: "#0c0d0c", dim: "#55585a", accent: "#157347", font: '"Archivo"', titleStyle: "font-weight:800;font-stretch:120%;letter-spacing:-.045em" },
   },
   {
-    slug: "weevolve", no: "10", fact: "The home for the apps · weevolve.app",
+    // Line: the first sentence of the game's own press-kit lede (public/apps/come-bye/press/index.html,
+    // "A one-finger sheepdog game about a year on a Lakeland hill farm. Out now on iPhone."), verbatim.
+    // The kit names no site for the game, so the link is its App Store page. Colours are taken from the
+    // key art: winter snow, the wordmark's ink and the chimney pots' terracotta, darkened for contrast.
+    slug: "come-bye", no: "10", appStoreId: "6811601275", factPrefix: "Live on the App Store",
+    site: { href: "https://apps.apple.com/gb/app/come-bye-sheepdog-herding/id6811601275", label: "Come Bye on the App Store" },
+    fallback: { name: "Come Bye", kind: "iOS game", year: "2026", status: "Live", line: "A one-finger sheepdog game about a year on a Lakeland hill farm." },
+    still: { src: "/stage/img/icons/come-bye.png", alt: "Come Bye app icon: a border collie" },
+    tokens: { bg: "#ecebf5", fg: "#2b2a3d", dim: "#575670", accent: "#8a4a22", font: '"Bricolage Grotesque"', titleStyle: "font-weight:700;letter-spacing:-.045em" },
+  },
+  {
+    slug: "weevolve", no: "11", fact: "The home for the apps · weevolve.app",
     site: { href: "https://weevolve.app/", label: "Visit WeEvolve" },
     fallback: { name: "WeEvolve", kind: "Publisher", year: "2026", status: "Live", line: "Apps for work, life and a little play." },
     tokens: { bg: "#f6f2e9", fg: "#17332b", dim: "#55695f", accent: "#17332b", font: '"Bricolage Grotesque"', titleStyle: "font-weight:600" },

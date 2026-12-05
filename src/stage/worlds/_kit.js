@@ -73,6 +73,8 @@ export function svgWorld(def) {
  * cfg: { module: () => import(...), css?: url, width: { desktop, phone } natural px width to lay the module
  *        out at before it is scaled to fit the stage's scene box, key: [selectors], color?: fallback colour,
  *        height?: { desktop, phone } for a module that fills its host's height, round?: true for a round key object, still?: fraction, trailer?, trailerFrom?, once?,
+ *        rest?: fraction from which the module is sent to its very end and left there, for a module whose resting
+ *        state exists only at 1 (WeEvolve's last frames are still a bough in focus),
  *        options?: (element) => mount options, fallback: () => import(the simplified loop) }
  */
 export function moduleWorld(cfg) {
@@ -111,6 +113,7 @@ export function moduleWorld(cfg) {
       let colour = cfg.color ? toRgb(cfg.color) : 'rgb(255,255,255)';
       // The contract does not name a unit: five modules report milliseconds, LightScout and Level Best seconds.
       const dur = () => { const v = Number(h.duration) || 10; return v < 200 ? v * 1000 : v; };
+      let rested = false;
       return {
         native: true,
         get duration() { return dur(); },
@@ -118,9 +121,15 @@ export function moduleWorld(cfg) {
         trailer: cfg.trailer,
         trailerFrom: cfg.trailerFrom || 0,
         once: Boolean(cfg.once),
-        play() { h.play && h.play(); },
+        // At rest the module is finished: it is sought to its end once, then left alone so its own hover and tap
+        // states are not reset every frame, and a touch does not start it again from the beginning.
+        play() { if (!rested) h.play && h.play(); },
         pause() { h.pause && h.pause(); },
-        seek(f) { if (h.pause) h.pause(); h.seek && h.seek(clamp(f, 0, .9999)); },
+        seek(f) {
+          if (cfg.rest != null && f >= cfg.rest) { if (!rested) { rested = true; if (h.pause) h.pause(); h.seek && h.seek(1); } return; }
+          rested = false;
+          if (h.pause) h.pause(); h.seek && h.seek(clamp(f, 0, .9999));
+        },
         object() {
           const found = keyEl(); if (!found) return null;
           const [el, r] = found, cs = getComputedStyle(el);
