@@ -120,8 +120,10 @@ function noEmail(file: string, text: string) {
 /** Every decoded frontmatter value (quotes and escapes resolved), checked as the reader would see it. */
 function noEmailInData(file: string, data: Raw) {
   for (const v of Object.values(data)) {
-    if (typeof v === "string") noEmail(file, visibleText(v));
-    else for (const c of v) noEmail(file, visibleText(c.text));
+    // Frontmatter is plain text: check the value as written, with backslashes dropped, and tag-stripped too.
+    const check = (t: string) => { noEmail(file, t.replace(/\\/g, "")); noEmail(file, visibleText(t)); };
+    if (typeof v === "string") check(v);
+    else for (const c of v) check(c.text);
   }
 }
 function unknownKeys(file: string, data: Raw, allowed: string[]) {
