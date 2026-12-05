@@ -95,7 +95,7 @@ function chrome(id, animate, boot) {
     let links = '';
     if (info.site) links += '<a href="' + esc(info.site.href) + '">' + esc(info.site.label) + ' ↗</a>';
     if (info.story) links += '<a href="/writing/' + esc(info.story) + '" data-sheet="story-' + esc(info.story) + '">Read the story →</a>';
-    titleEl.innerHTML = '<p class="eyebrow mono">' + esc(g('n')) + ' / ' + esc(g('kd')) + ' · ' + esc(g('yr')) + '</p><h1 class="h1"' + (k.titleStyle ? ' style="' + esc(k.titleStyle) + '"' : '') + '>' + esc(g('nm')) + '</h1><p class="lede">' + esc(row.parentNode.querySelector('.line').textContent) + '</p><p class="facts mono">' + esc(info.fact || '') + '</p>' + (info.note ? '<p class="note">' + esc(info.note) + '</p>' : '') + '<p class="links">' + links + '</p>';
+    titleEl.innerHTML = '<p class="eyebrow mono">' + esc(g('n')) + ' / ' + esc(g('kd')) + ' · ' + esc(g('yr')) + '</p><h1 class="h1"' + (k.titleStyle ? ' style="' + esc(k.titleStyle) + '"' : '') + '>' + esc(g('nm')) + '</h1><p class="lede">' + esc(row.parentNode.querySelector('.line').textContent) + '</p><p class="facts mono">' + esc(info.fact || '') + '</p>' + (info.storeFact && DATA.checked ? '<p class="facts mono checked">Store facts checked ' + esc(DATA.checked) + '</p>' : '') + (info.note ? '<p class="note">' + esc(info.note) + '</p>' : '') + '<p class="links">' + links + '</p>';
   } else titleEl.innerHTML = homeTitle();
   if (animate && !RM && titleEl.animate) titleEl.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 240, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)' });
 }
@@ -190,7 +190,7 @@ function took() { touring = false; lastInput = performance.now(); taken = true; 
 
 /* ---------- sheets: writing, a story, talks, about ---------- */
 function inertBehind(on) {
-  d.querySelectorAll('.bar, .index, #title, .made, .skip, .stage').forEach((el) => { el.inert = on; });
+  d.querySelectorAll('.bar, .index, #title, .skip, .stage').forEach((el) => { el.inert = on; });
   d.querySelectorAll('.sheet').forEach((el) => { if (el !== sheet) el.inert = on; else el.inert = false; });
 }
 async function storySheet(id) {
@@ -312,9 +312,9 @@ window.addEventListener('resize', redraw);
 
 /* ---------- live: London time, read from this device and sent nowhere ---------- */
 const clock = d.getElementById('clock');
-const fmt = (() => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short' }); } catch (e) { return null; } })();
+const fmt = (() => { try { return new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }); } catch (e) { return null; } })();
 function tick() { if (clock && fmt) clock.textContent = fmt.format(new Date()); }
-tick(); setInterval(tick, 1000);
+tick(); setInterval(tick, 10000);
 
 /* ---------- boot ---------- */
 (async () => {

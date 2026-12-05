@@ -1,7 +1,7 @@
 /*
  * After load, read the same published content from Sanity's CDN and patch the page in place, so an
  * edit or a new story published in the Studio appears on the next visit without a rebuild. It runs the
- * same merge() as the build, so App Store facts and the four repository-only rows are never undone.
+ * same merge() as the build, so App Store facts and the repository-only rows are never undone.
  * Nothing is written anywhere; a failure leaves the server's HTML exactly as it was.
  */
 import { merge, shortDate, isoDate } from '/stage/merge.js';
@@ -49,7 +49,7 @@ export async function refresh(data) {
     const a = d.querySelector('.index ol .row[data-world="' + r.slug + '"]'); if (!a) continue;
     setText(a.querySelector('.nm'), r.name); setText(a.querySelector('.kd'), r.kind); setText(a.querySelector('.yr'), r.year); setText(a.querySelector('.st'), r.status);
     setText(a.parentNode.querySelector('.line'), r.line);
-    if (data.rows[r.slug]) Object.assign(data.rows[r.slug], { fact: r.fact, note: r.note, site: r.site, story: r.story });
+    if (data.rows[r.slug]) Object.assign(data.rows[r.slug], { fact: r.fact, storeFact: r.storeFact, note: r.note, site: r.site, story: r.story });
   }
   // Headline (home only: other pages keep their own title block until the visitor goes home).
   const title = d.getElementById('title');
@@ -58,7 +58,8 @@ export async function refresh(data) {
   const showingHome = title && title.querySelector('.h1 em') && (!d.body.dataset.world || d.body.dataset.world === 'orbit');
   for (const scope of [tpl ? tpl.content : null, showingHome ? title : null]) {
     if (!scope) continue;
-    setText(scope.querySelector('.eyebrow'), m.hero.eyebrow); setText(scope.querySelector('.lede'), m.hero.intro);
+    // The eyebrow is the build's own count of live App Store listings, so the CMS field never replaces it.
+    setText(scope.querySelector('.lede'), m.hero.intro);
     const h = scope.querySelector('.h1'); if (h && m.hero.title) { const em = h.querySelector('em'); h.firstChild.textContent = m.hero.title + ' '; if (em) setText(em, m.hero.accent); }
   }
   // Writing: reconcile the stories with the fresh list, in its order, keeping the external articles after them.

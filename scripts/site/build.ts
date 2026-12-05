@@ -7,7 +7,9 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { minify } from "terser";
 import { loadContent } from "./content";
-import { esc, origin, renderCv, renderStagePage, storyDescription, type StagePage } from "./render";
+import { esc, origin, renderCv, renderStagePage, role, storyDescription, type StagePage } from "./render";
+import { isoDate } from "../../src/stage/merge.js";
+import { benchmarkGames, worlds } from "../../src/content/worlds";
 
 const root = process.cwd();
 
@@ -41,8 +43,8 @@ export async function renderPublicSite(out: string): Promise<string[]> {
   const c = await loadContent();
   const css = minifyCss(await readFile(join(root, "src/stage/site.css"), "utf8"));
   const cvCss = minifyCss(await readFile(join(root, "src/stage/cv.css"), "utf8"));
-  const homeDescription = "Projects, writing and talks from product lead and solo builder Tom Murton.";
-  const person = { "@context": "https://schema.org", "@type": "Person", name: "Tom Murton", url: `${origin}/`, jobTitle: "Product lead", sameAs: c.content.site.socialLinks.map((l) => l.href) };
+  const homeDescription = "Projects, writing and talks from product manager and solo builder Tom Murton.";
+  const person = { "@context": "https://schema.org", "@type": "Person", name: "Tom Murton", url: `${origin}/`, jobTitle: role, sameAs: c.content.site.socialLinks.map((l) => l.href) };
   const website = { "@context": "https://schema.org", "@type": "WebSite", name: "Tom Murton", url: `${origin}/` };
 
   const pages: StagePage[] = [
@@ -65,12 +67,22 @@ export async function renderPublicSite(out: string): Promise<string[]> {
 
   const paths = [...pages.map((p) => p.meta.path), "/cv"];
   const sitemapOrder = ["/", "/projects", "/writing", ...paths.filter((p) => p.startsWith("/writing/")), "/talks", "/cv", ...paths.filter((p) => p.startsWith("/projects/"))];
-  await writeFile(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapOrder.map((p) => `  <url><loc>${origin}${p === "/" ? "/" : p}</loc></url>`).join("\n")}\n</urlset>\n`);
+  // <lastmod> only where a real date exists: a story's own date, and for a project page the release
+  // date of the App Store version its facts describe. Every other URL goes without one.
+  const lastmod = new Map<string, string>();
+  const day = (value: string | undefined) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? "") ? value! : "");
+  for (const page of pages) if (page.story) { const d = day(isoDate(page.story.date)); if (d) lastmod.set(page.meta.path, d); }
+  for (const w of worlds) {
+    const ids = w.slug === "gaming-benchmark" ? benchmarkGames.map((g) => g.appStoreId) : w.appStoreId ? [w.appStoreId] : [];
+    const d = ids.map((id) => day(c.store[id]?.versionDate)).filter(Boolean).sort().pop();
+    if (d) lastmod.set(`/projects/${w.slug}`, d);
+  }
+  await writeFile(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapOrder.map((p) => `  <url><loc>${origin}${p === "/" ? "/" : p}</loc>${lastmod.has(p) ? `<lastmod>${lastmod.get(p)}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
 
   const llms = [
     "# Tom Murton", "",
     `> ${c.merged.hero.intro}`, "",
-    "Product lead with an engineering background. Builds native apps, games and tools with AI agents.", "",
+    "Product manager with an engineering background. Builds native apps, games and tools with AI agents.", "",
     "## Projects", "",
     ...c.merged.rows.map((r) => `- [${r.name}](${origin}/projects/${r.slug}): ${r.line} ${r.fact}.`), "",
     "## Writing", "",

@@ -2,6 +2,10 @@
  * One GET to the App Store lookup for every listing the stage names, written to
  * src/content/generated/app-store.json. If the lookup fails or returns nothing, the committed
  * copy is kept, so a build never loses its facts to a network error.
+ *
+ * Returns the facts, the date they were last read ("checked": today after a successful lookup,
+ * the committed date otherwise) and "listed", the ids the stage names that are live: the ones this
+ * lookup returned, or every committed one when the lookup failed.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,10 +20,19 @@ export interface StoreFact {
   url: string;
 }
 
+export interface StoreLookup {
+  apps: Record<string, StoreFact>;
+  /** ISO date the facts were last read from the App Store. */
+  checked: string;
+  /** Ids from appStoreIds with a live listing. */
+  listed: string[];
+}
+
 const file = join(process.cwd(), "src/content/generated/app-store.json");
 
-export async function fetchAppStore(): Promise<Record<string, StoreFact>> {
-  const committed = JSON.parse(await readFile(file, "utf8").catch(() => '{"apps":{}}')).apps as Record<string, StoreFact>;
+export async function fetchAppStore(): Promise<StoreLookup> {
+  const saved = JSON.parse(await readFile(file, "utf8").catch(() => '{"apps":{}}')) as { checked?: string; apps?: Record<string, StoreFact> };
+  const committed = saved.apps ?? {};
   try {
     const response = await fetch(`https://itunes.apple.com/lookup?id=${appStoreIds.join(",")}&country=gb`, { signal: AbortSignal.timeout(15000) });
     if (!response.ok) throw new Error(`App Store lookup returned ${response.status}`);
@@ -37,12 +50,13 @@ export async function fetchAppStore(): Promise<Record<string, StoreFact>> {
     }
     if (!Object.keys(apps).length) throw new Error("App Store lookup returned no listings");
     const merged = { ...committed, ...apps };
-    await writeFile(file, `${JSON.stringify({ checked: new Date().toISOString().slice(0, 10), apps: merged }, null, 2)}\n`);
+    const checked = new Date().toISOString().slice(0, 10);
+    await writeFile(file, `${JSON.stringify({ checked, apps: merged }, null, 2)}\n`);
     console.log(`App Store: ${Object.keys(apps).length} listings read.`);
-    return merged;
+    return { apps: merged, checked, listed: appStoreIds.filter((id) => apps[id]) };
   } catch (error) {
     console.warn(`App Store lookup failed, keeping the committed copy: ${(error as Error).message}`);
-    return committed;
+    return { apps: committed, checked: saved.checked ?? "", listed: appStoreIds.filter((id) => committed[id]) };
   }
 }
 
