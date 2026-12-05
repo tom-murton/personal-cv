@@ -129,6 +129,7 @@ if (xRaw !== null) {
       if (keys !== "date,text,url") fail(`x.json post ${i + 1} has keys ${keys || "(none)"}; only date, text and url are allowed`);
     }
     if (!Array.isArray(x.posts)) fail("x.json has no posts list");
+    if (typeof x.generated !== "string" || Number.isNaN(Date.parse(x.generated)) || new Date(x.generated).toISOString() !== x.generated) fail("x.json's generated is not an ISO timestamp");
     // The block is in About on every stage page; spot-check home: each post's link, the profile and the disclosure.
     const home = await readFile(join(dist, "index.html"), "utf8").catch(() => "");
     if (Array.isArray(x.posts) && x.posts.length) {

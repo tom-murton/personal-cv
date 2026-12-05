@@ -23,6 +23,11 @@ function dropStaleAgents(scope) {
 const homeTpl = d.getElementById('home-title');
 dropStaleAgents(titleEl);
 if (homeTpl) dropStaleAgents(homeTpl.content || homeTpl);
+/* A tab left open across the 14th day must not keep the figure: check again hourly and whenever the page comes back. */
+const recheckAgents = () => { dropStaleAgents(d); if (homeTpl) dropStaleAgents(homeTpl.content || homeTpl); };
+setInterval(recheckAgents, 3600000);
+d.addEventListener('visibilitychange', () => { if (!d.hidden) recheckAgents(); });
+window.addEventListener('pageshow', recheckAgents);
 const bootHome = homeTpl ? homeTpl.innerHTML : titleEl.innerHTML;
 /* The home title block; refresh.js may have updated it from Sanity since load. */
 const homeTitle = () => { const t = d.getElementById('home-title'); return t ? t.innerHTML : bootHome; };

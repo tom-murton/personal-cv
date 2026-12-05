@@ -70,7 +70,8 @@ export async function loadX(): Promise<XNotes | null> {
   try { raw = JSON.parse(await readFile(join(process.cwd(), "src/content/generated/x.json"), "utf8")); } catch { return null; }
   const bad = (why: string) => { console.warn(`x.json ignored: ${why}.`); return null; };
   if (!sameKeys(raw, ["generated", "handle", "posts"])) return bad("unexpected keys");
-  const { handle, posts } = raw as { handle: unknown; posts: unknown };
+  const { generated, handle, posts } = raw as { generated: unknown; handle: unknown; posts: unknown };
+  if (typeof generated !== "string" || Number.isNaN(Date.parse(generated)) || new Date(generated).toISOString() !== generated) return bad("generated is not an ISO timestamp");
   if (typeof handle !== "string" || !/^[A-Za-z0-9_]{1,15}$/.test(handle)) return bad("bad handle");
   if (!Array.isArray(posts) || posts.length > 3) return bad("posts is not a list of at most three");
   for (const p of posts) {

@@ -113,6 +113,8 @@ export async function storyFromCms(slug, data) {
   const a = await fetchJson(data, '*[_type == "portfolioArticle" && visible != false && slug.current == $s][0]{ title, dateLabel, projectName, "projectId": relatedProject->slug.current, body }'.replace('$s', JSON.stringify(slug)));
   if (!a || !a.body) return null;
   const el = document.createElement('article');
+  const row = (data.worlds || []).find((w) => w.slug === worldFor(a.projectId, data.worlds));
+  if (row && row.fixed) a.projectName = row.fixed.name;
   el.className = 'sheet article'; el.id = 'story-' + slug; el.tabIndex = -1; el.dataset.project = worldFor(a.projectId, data.worlds);
   el.setAttribute('aria-labelledby', 'story-' + slug + '-h');
   el.innerHTML = '<button class="sheet-close mono" type="button">Close ✕</button><p class="sheet-label mono">' + esc(a.projectName ? 'Project story / ' + a.projectName + ' · ' + shortDate(a.dateLabel) : 'Project story · ' + shortDate(a.dateLabel)) + '</p><h2 id="story-' + esc(slug) + '-h">' + esc(a.title) + '</h2><div class="prose">' + body(a.body) + '</div><p class="closing mono"><a href="/writing" data-sheet="writing">← All writing</a></p>';

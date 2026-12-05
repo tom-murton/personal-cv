@@ -17,10 +17,12 @@
  *
  * The output is public, so it holds only { generated, handle, posts: [{ date, text, url }] }: the post's
  * date, its text with trailing hashtags removed, and its public URL. Nothing else from the source (ids,
- * reasons, evidence, alternatives, reviews, paths) is ever written. On any failure the script exits
+ * reasons, evidence, alternatives, reviews, paths) is ever written, and a post whose text carries an email
+ * address, a file path, a repository reference, a sum of money or a phrase from the config's optional
+ * private "deny" list stops the run. On any failure the script exits
  * non-zero, prints nothing from the source, and leaves the existing file alone.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -38,7 +40,21 @@ const HANDLE = /^[A-Za-z0-9_]{1,15}$/;
 
 /** The text as posted, without the run of hashtags at its end (and the space before them). */
 export function stripTrailingHashtags(text) {
-  return text.replace(/(?:\s+#[\p{L}\p{N}_]+)+\s*$/u, "").trim();
+  return text.replace(/(?:(?:^|\s+)#[\p{L}\p{N}_]+)+\s*$/u, "").trim();
+}
+
+/* What a public post may never carry onto the site: a file path, a repository reference or a sum of money.
+   The config may add a private "deny" list (case-insensitive phrases, e.g. private repository names). */
+const PATH = /(?:^|[\s("'])(?:~\/|\/(?:Users|Volumes|home|private|tmp|var|opt|etc)\/|[A-Za-z]:\\)/;
+const REPO = /github\.com\/|\b[\w.-]+\/[\w.-]+\.git\b/i;
+const MONEY = /[£$€¥]\s?\d|\b\d[\d,.]*\s?(?:GBP|USD|EUR|pounds?|dollars?|euros?|pence|p)\b/i;
+export function unsafe(text, deny = []) {
+  if (EMAIL.test(text)) return "an email address";
+  if (PATH.test(text)) return "a file path";
+  if (REPO.test(text)) return "a repository reference";
+  if (MONEY.test(text)) return "a sum of money";
+  if (deny.some((d) => text.toLowerCase().includes(d.toLowerCase()))) return "a phrase on the private deny list";
+  return "";
 }
 
 function loadConfig() {
@@ -46,10 +62,12 @@ function loadConfig() {
   try { raw = JSON.parse(readFileSync(CONFIG, "utf8")); } catch { throw new Refusal("the source config is missing or unreadable (set X_SOURCE_FILE, or create the default file described at the top of this script)"); }
   if (!raw || typeof raw.posts !== "string" || !isAbsolute(raw.posts)) throw new Refusal("the source config needs \"posts\", an absolute path");
   if (typeof raw.handle !== "string" || !HANDLE.test(raw.handle)) throw new Refusal("the source config needs a valid \"handle\"");
-  return { posts: raw.posts, handle: raw.handle };
+  const deny = raw.deny === undefined ? [] : raw.deny;
+  if (!Array.isArray(deny) || !deny.every((d) => typeof d === "string" && d.trim())) throw new Refusal("the source config's \"deny\" must be a list of phrases");
+  return { posts: raw.posts, handle: raw.handle, deny };
 }
 
-export function select(source, handle, now = new Date()) {
+export function select(source, handle, now = new Date(), deny = []) {
   const list = Array.isArray(source) ? source : source?.posts;
   if (!Array.isArray(list)) throw new Refusal("the posts file holds no list of posts");
   const status = new RegExp(`^https://(?:www\\.)?(?:x|twitter)\\.com/${handle}/status/(\\d{5,25})$`, "i");
@@ -64,7 +82,8 @@ export function select(source, handle, now = new Date()) {
     if (typeof p.text !== "string" || !p.text.trim()) throw new Refusal("a published post has no text");
     const text = stripTrailingHashtags(p.text.replace(/\s+/g, " ").trim());
     if (!text) throw new Refusal("a published post is only hashtags");
-    if (EMAIL.test(text)) throw new Refusal("a published post's text holds an email address");
+    const why = unsafe(text, deny);
+    if (why) throw new Refusal(`a published post's text holds ${why}`);
     // The date as London reads it, so a late-evening post keeps its own day.
     const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(when));
     posts.push({ when, post: { date, text, url: `https://x.com/${handle}/status/${m[1]}` } });
@@ -79,12 +98,17 @@ if (isMain) {
     const config = loadConfig();
     let source;
     try { source = JSON.parse(readFileSync(config.posts, "utf8")); } catch { throw new Refusal("the posts file is missing or unreadable"); }
-    const posts = select(source, config.handle);
+    const posts = select(source, config.handle, new Date(), config.deny);
     if (posts.length === 0) throw new Refusal("no published post with a public URL");
     const data = { generated: new Date().toISOString(), handle: config.handle, posts };
     const json = `${JSON.stringify(data, null, 2)}\n`;
     if (dryRun) process.stdout.write(json);
-    else { writeFileSync(out, json); console.log(`x.json: ${posts.length} posts, newest ${posts[0].date}.`); }
+    else {
+      // Write beside the file, then rename over it, so a failed write never leaves a truncated x.json.
+      const tmp = `${out}.${process.pid}.tmp`;
+      try { writeFileSync(tmp, json); renameSync(tmp, out); } catch (e) { rmSync(tmp, { force: true }); throw new Refusal("the output file could not be written"); }
+      console.log(`x.json: ${posts.length} posts, newest ${posts[0].date}.`);
+    }
   } catch (error) {
     // Only our own refusal messages are printed: a parse error could quote the private source.
     console.error(`x.json was not written: ${error instanceof Refusal ? error.message : "unexpected error"}`);

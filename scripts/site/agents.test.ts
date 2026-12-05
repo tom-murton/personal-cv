@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { merge, worldFor } from "../../src/stage/merge.js";
 import { worlds } from "../../src/content/worlds";
 import { firstSentence } from "./render";
-import { select, stripTrailingHashtags } from "../x/generate.mjs";
+import { select, stripTrailingHashtags, unsafe } from "../x/generate.mjs";
 
 const hostile = {
   hero: { title: "Hostile", accentTitle: "", introduction: "", eyebrow: "" },
@@ -75,4 +75,7 @@ test("the X generator keeps only published posts with a status URL, newest three
   assert.throws(() => select({ posts: [p(1, { public_url: "https://x.com/someoneelse/status/1234567" })] }, "TomMurtonTweets"));
   assert.throws(() => select({ posts: [p(1, { text: "Mail me at name@example.com" })] }, "TomMurtonTweets", new Date("2026-12-05T12:00:00Z")));
   assert.equal(stripTrailingHashtags("A #mid tag stays. #End #Tags"), "A #mid tag stays.");
+  assert.equal(stripTrailingHashtags("#Only #Tags"), "");
+  for (const bad of ["see /Users/someone/notes.txt", "it cost £40", "spent $12 on it", "cloned github.com/a/b", "about 30 GBP", "the secret-project build"]) assert.ok(unsafe(bad, ["secret-project"]), bad);
+  for (const ok of ["CutRoof 1.5 is out", "a span under 128 mm", "12 to 83 users a week", "and/or"]) assert.equal(unsafe(ok), "", ok);
 });

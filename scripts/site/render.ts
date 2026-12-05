@@ -418,7 +418,10 @@ function aboutSheet(c: SiteContent) {
 
 export function storySheet(c: SiteContent, story: WritingItem, primary: boolean) {
   const H = primary ? "h1" : "h2";
-  const label = story.projectName ? `Project story / ${story.projectName} · ${shortDate(story.date)}` : `Project story · ${shortDate(story.date)}`;
+  // A story tagged with a row's older slug takes that row's current name (the agents, not Marketing Engine).
+  const fixedName = worlds.find((w) => w.slug === worldFor(story.projectId, worlds))?.fixed?.name;
+  const projectName = fixedName ?? story.projectName;
+  const label = projectName ? `Project story / ${projectName} · ${shortDate(story.date)}` : `Project story · ${shortDate(story.date)}`;
   return `<article class="sheet article" id="story-${esc(story.id)}" aria-labelledby="story-${esc(story.id)}-h" tabindex="-1" data-project="${esc(worldFor(story.projectId, worlds))}">
     ${close}
     <p class="sheet-label mono">${esc(label)}</p>
