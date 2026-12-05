@@ -45,9 +45,9 @@ export function stripTrailingHashtags(text) {
 
 /* What a public post may never carry onto the site: a file path, a repository reference or a sum of money.
    The config may add a private "deny" list (case-insensitive phrases, e.g. private repository names). */
-const PATH = /(?:^|[\s("'])(?:~\/|\/(?:Users|Volumes|home|private|tmp|var|opt|etc)\/|[A-Za-z]:\\)/;
+const PATH = /(?:^|[\s("'`])(?:~\/|\/(?:Users|Volumes|home|private|tmp|var|opt|etc)\/|[A-Za-z]:\\)/;
 const REPO = /github\.com\/|\b[\w.-]+\/[\w.-]+\.git\b/i;
-const MONEY = /[£$€¥]\s?\d|\b\d[\d,.]*\s?(?:GBP|USD|EUR|pounds?|dollars?|euros?|pence|p)\b/i;
+const MONEY = /[£$€¥]\s?\d|\b(?:GBP|USD|EUR)\s?\d|\b\d[\d,.]*\s?(?:GBP|USD|EUR|pounds?|dollars?|euros?|pence|p)\b/i;
 export function unsafe(text, deny = []) {
   if (EMAIL.test(text)) return "an email address";
   if (PATH.test(text)) return "a file path";
@@ -79,6 +79,11 @@ export function select(source, handle, now = new Date(), deny = []) {
     const when = Date.parse(p.scheduled_at);
     if (typeof p.scheduled_at !== "string" || Number.isNaN(when)) throw new Refusal("a published post has no readable scheduled_at");
     if (when > now.getTime() + 3600000) throw new Refusal("a post marked published is scheduled in the future");
+    posts.push({ when, p, id: m[1] });
+  }
+  // Only what will be exported is checked, so an old post can never block newer clean ones.
+  posts.sort((a, b) => b.when - a.when);
+  return posts.slice(0, KEEP).map(({ when, p, id }) => {
     if (typeof p.text !== "string" || !p.text.trim()) throw new Refusal("a published post has no text");
     const text = stripTrailingHashtags(p.text.replace(/\s+/g, " ").trim());
     if (!text) throw new Refusal("a published post is only hashtags");
@@ -86,10 +91,8 @@ export function select(source, handle, now = new Date(), deny = []) {
     if (why) throw new Refusal(`a published post's text holds ${why}`);
     // The date as London reads it, so a late-evening post keeps its own day.
     const date = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/London", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(when));
-    posts.push({ when, post: { date, text, url: `https://x.com/${handle}/status/${m[1]}` } });
-  }
-  posts.sort((a, b) => b.when - a.when);
-  return posts.slice(0, KEEP).map((p) => p.post);
+    return { date, text, url: `https://x.com/${handle}/status/${id}` };
+  });
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];

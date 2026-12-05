@@ -584,7 +584,7 @@ export function renderProject(c: SiteContent, css: string, meta: PageMeta, row: 
       ${crumb("/#apps", "Apps")}
       <p class="mono meta" style="margin-top:20px">${esc(row.kind)} · ${esc(row.year)}</p>
       <h1 class="h1">${esc(row.name)}</h1>
-      <p class="lede">${esc(row.line)}</p>
+      <p class="lede">${esc(appItems(c).find((a) => a.key === row.slug)?.plain ?? row.line)}</p>
       <div class="facts"><p class="mono">${esc(row.fact)}</p>${checkedLine(row)}</div>
       ${row.note ? `<p class="note">${esc(row.note)}</p>` : ""}
       ${links ? `<p class="links">${links}</p>` : ""}
