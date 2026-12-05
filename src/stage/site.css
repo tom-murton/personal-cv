@@ -95,6 +95,17 @@ html.js .sheet .facts b,html.js .sheet .facts a{color:#0d0e12}
 .stories a{font-weight:500;font-size:1.15rem;letter-spacing:-.02em}
 .stories span{display:block;font-size:.95rem;opacity:.82;margin-top:.2rem}
 .sheet-close{display:none}
+/* About's "Build notes on X": dated rows like the writing list, smaller, with the disclosure always under them. */
+.x-notes{margin-top:2.2rem;max-width:40em}
+.sheet .x-notes h3{font:500 .72rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin:0 0 .5rem}
+.x-notes ol{list-style:none;padding:0;margin:0}
+.x-notes li{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding:.65rem 0;margin:0;display:grid;grid-template-columns:6.5rem minmax(0,1fr);gap:0 1rem}
+.x-notes time{font:500 .72rem/1.9 var(--mono);letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.x-notes li span{font-size:.98rem;line-height:1.45}
+.x-notes li a{white-space:nowrap;font-weight:500}
+.sheet .x-notes .facts{margin-top:.5rem}
+.sheet .x-disclosure{margin-top:.35rem;font-size:.86rem;line-height:1.4;opacity:.78}
+@media (max-width:30rem){.x-notes li{grid-template-columns:1fr}.x-notes time{line-height:1.6}}
 .sheet .back{margin-top:2rem}
 
 /* The Agent log's marker: a hollow ring (Tom's own writing keeps the filled dot). */
@@ -278,6 +289,8 @@ html.js.sheet-open .dot{z-index:9;cursor:default}
   html.js .title .lede{font-size:.95rem;line-height:1.35}
   html.js .title .h1{font-size:clamp(2rem,9.6vw,2.6rem)}
   html.js .title .links{margin-top:.7rem}
+  html.js .title .facts+.figure,html.js .title .figure{margin-top:.1rem}
+  html.js .title .note{font-size:.8rem;line-height:1.35}
 }
 @media (max-height:46rem) and (min-width:46.01rem){
   html.js .index{top:calc(var(--bar) + .6rem)}
@@ -300,3 +313,11 @@ html.js.sheet-open .dot{z-index:9;cursor:default}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:0s!important;animation:none!important}
 }
+
+/* Row 06, the agents: its year slot reads "Daily", in the world's accent. */
+.row[data-world="the-agents"] .yr{color:var(--w-accent)}
+/* The agents world's dated figures under its fact line. */
+.title .figure{margin-top:.2rem}
+.title .facts+.figure{margin-top:.35rem}
+.figure a{color:var(--w-fg);text-underline-offset:.2em}
+.figure .sep{margin:0 .15em}

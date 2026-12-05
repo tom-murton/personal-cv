@@ -53,6 +53,36 @@ export async function loadAgents(now = Date.now()): Promise<AgentsFact | null> {
   }
 }
 
+/** The newest posts of Tom's build-notes account, written by scripts/x/generate.mjs (never by the build). */
+export interface XPost { date: string; text: string; url: string }
+export interface XNotes { handle: string; posts: XPost[] }
+
+const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+const sameKeys = (o: unknown, keys: string[]) => Boolean(o) && typeof o === "object" && !Array.isArray(o) && Object.keys(o as object).sort().join() === [...keys].sort().join();
+
+/**
+ * About's "Build notes on X", or null: the build drops the block when src/content/generated/x.json is
+ * missing, empty or not exactly the generator's shape ({ generated, handle, posts: [{ date, text, url }] },
+ * no other key, each URL a status on that account, no email address anywhere).
+ */
+export async function loadX(): Promise<XNotes | null> {
+  let raw: unknown;
+  try { raw = JSON.parse(await readFile(join(process.cwd(), "src/content/generated/x.json"), "utf8")); } catch { return null; }
+  const bad = (why: string) => { console.warn(`x.json ignored: ${why}.`); return null; };
+  if (!sameKeys(raw, ["generated", "handle", "posts"])) return bad("unexpected keys");
+  const { handle, posts } = raw as { handle: unknown; posts: unknown };
+  if (typeof handle !== "string" || !/^[A-Za-z0-9_]{1,15}$/.test(handle)) return bad("bad handle");
+  if (!Array.isArray(posts) || posts.length > 3) return bad("posts is not a list of at most three");
+  for (const p of posts) {
+    if (!sameKeys(p, ["date", "text", "url"])) return bad("a post has unexpected keys");
+    const { date, text, url } = p as Record<string, unknown>;
+    if (!isDay(date) || typeof text !== "string" || !text.trim() || typeof url !== "string") return bad("a post is malformed");
+    if (!new RegExp(`^https://x\\.com/${handle}/status/\\d+$`).test(url)) return bad("a post URL is not a status on the account");
+    if (EMAIL.test(text)) return bad("a post holds an email address");
+  }
+  return posts.length ? { handle, posts: posts as XPost[] } : null;
+}
+
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 /** A count as a word up to twelve, then as digits. */
 export function countWord(n: number) { return NUMBER_WORDS[n] ?? String(n); }
@@ -68,6 +98,8 @@ export interface SiteContent {
   /** How many of the listings the stage names this build's App Store lookup returned; 0 when it failed. */
   liveCount: number;
   agents: AgentsFact | null;
+  /** About's "Build notes on X"; null drops the block. */
+  x: XNotes | null;
   /** The Agent log, from Markdown in src/content/log/ (never Sanity). A malformed entry fails the build. */
   log: Log;
   writingTitle: string;
@@ -78,7 +110,7 @@ export interface SiteContent {
 export async function loadContent(): Promise<SiteContent> {
   // The log loads first and alone: a malformed entry stops the build before any network call.
   const log = await loadLog();
-  const [sanity, lookup, agents] = await Promise.all([fetchSanity(), fetchAppStore(), loadAgents()]);
+  const [sanity, lookup, agents, x] = await Promise.all([fetchSanity(), fetchAppStore(), loadAgents(), loadX()]);
   const store = lookup.apps;
   const content = sanity ?? localPortfolioContent;
   console.log(`Content: ${sanity ? `Sanity ${sanityProjectId}/${sanityDataset}` : "checked-in fallback"}.`);
@@ -95,6 +127,7 @@ export async function loadContent(): Promise<SiteContent> {
     store,
     liveCount,
     agents,
+    x,
     log,
     writingTitle: section("writing")?.title ?? content.collections.writing.title,
     talksTitle: section("talks")?.title ?? content.collections.talks.title,

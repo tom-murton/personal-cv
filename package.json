@@ -12,7 +12,7 @@
     "build:all": "npm run build && npm run build:studio",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "test:site": "tsx --test scripts/site/log.test.ts && node scripts/verify-site.mjs",
+    "test:site": "tsx --test scripts/site/log.test.ts scripts/site/agents.test.ts && node scripts/verify-site.mjs",
     "preview": "vite preview",
     "deploy": "npm run build && node scripts/sync-large-assets.mjs && wrangler deploy",
     "deploy:vercel": "vercel --prod",

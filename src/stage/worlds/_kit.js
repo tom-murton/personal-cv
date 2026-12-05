@@ -28,13 +28,14 @@ export const PHONE = '(max-width:46rem)';
 
 /**
  * def: { dur (s), still (s), trailer (s), trailerFrom (s), once, scene() -> SVG markup for a 1000 x 600 box,
+ *        phoneBox? (a viewBox for phones, cropped tighter than the default '84 16 832 584'),
  *        init(svg) -> refs, seek(refs, t) -> pose in viewBox units, drag?(refs, x, y, t) -> t, press?(refs, t) -> t }
  */
 export function svgWorld(def) {
   return {
     mount(element) {
       const phone = window.matchMedia(PHONE).matches;
-      element.insertAdjacentHTML('beforeend', '<svg class="scene" viewBox="' + (phone ? '84 16 832 584' : '0 0 1000 600') + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + def.scene() + '</svg>');
+      element.insertAdjacentHTML('beforeend', '<svg class="scene" viewBox="' + (phone ? def.phoneBox || '84 16 832 584' : '0 0 1000 600') + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + def.scene() + '</svg>');
       const svg = element.lastElementChild;
       const refs = def.init(svg);
       let t = 0, pose = null;

@@ -7,9 +7,9 @@ import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { minify } from "terser";
 import { loadContent } from "./content";
-import { LOG_WORLD, colophon, esc, logFormat, origin, renderCv, renderStagePage, role, storyDescription, type StagePage } from "./render";
+import { LOG_WORLD, colophon, esc, logFormat, origin, renderCv, renderMoved, renderStagePage, role, storyDescription, type StagePage } from "./render";
 import { STANDING_SLUG, lastChanged, longDate } from "./log";
-import { isoDate } from "../../src/stage/merge.js";
+import { isoDate, worldFor } from "../../src/stage/merge.js";
 import { benchmarkGames, worlds } from "../../src/content/worlds";
 
 const root = process.cwd();
@@ -59,7 +59,7 @@ export async function renderPublicSite(out: string): Promise<string[]> {
   for (const story of c.content.writing) {
     if (!story?.body?.length) continue;
     const ld = { "@context": "https://schema.org", "@type": "BlogPosting", headline: story.title, description: storyDescription(story), author: { "@type": "Person", name: "Tom Murton", url: `${origin}/` }, url: `${origin}/writing/${story.id}`, mainEntityOfPage: `${origin}/writing/${story.id}` };
-    pages.push({ meta: { path: `/writing/${story.id}`, title: story.title, description: storyDescription(story), jsonLd: [ld] }, world: story.projectId && c.merged.rows.some((r) => r.slug === story.projectId) ? story.projectId : "orbit", sheet: "story", story });
+    pages.push({ meta: { path: `/writing/${story.id}`, title: story.title, description: storyDescription(story), jsonLd: [ld] }, world: worldFor(story.projectId, worlds) || "orbit", sheet: "story", story });
   }
 
   // The Agent log: its index, one page per entry (withdrawn ones too, saying so) and the standing page.
@@ -87,6 +87,15 @@ export async function renderPublicSite(out: string): Promise<string[]> {
 
   for (const page of pages) await writePage(out, page.meta.path, renderStagePage(c, css, page));
   await writePage(out, "/cv", renderCv(c, cvCss));
+  // A row's older slugs keep resolving: /projects/marketing-engine points to /projects/the-agents. These pointer
+  // pages are not in `paths`, so they stay out of the sitemap and llms.txt (scripts/verify-site.mjs counts them).
+  const moved: string[] = [];
+  for (const w of worlds) for (const old of w.aliases ?? []) {
+    const row = c.merged.rows.find((r) => r.slug === w.slug);
+    if (!row || c.merged.rows.some((r) => r.slug === old)) continue;
+    await writePage(out, `/projects/${old}`, renderMoved(row));
+    moved.push(`/projects/${old}`);
+  }
   await copyStage(out);
 
   const paths = [...pages.map((p) => p.meta.path), "/cv"];
@@ -127,6 +136,6 @@ export async function renderPublicSite(out: string): Promise<string[]> {
     `- [Talks](${origin}/talks)`, `- [CV](${origin}/cv)`, "",
   ].join("\n");
   await writeFile(join(out, "llms.txt"), llms);
-  console.log(`Public site: ${paths.length} pages from ${c.source} content; ${esc(c.merged.rows.length)} worlds.`);
+  console.log(`Public site: ${paths.length} pages from ${c.source} content; ${esc(c.merged.rows.length)} worlds; ${moved.length} moved-page ${moved.length === 1 ? "pointer" : "pointers"} (${moved.join(", ") || "none"}).`);
   return paths;
 }

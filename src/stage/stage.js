@@ -15,10 +15,10 @@ const Q = new URLSearchParams(location.search);
 const DATA = JSON.parse((d.getElementById('stage-data') || {}).textContent || '{}');
 const stage = d.querySelector('.stage'), dotEl = d.getElementById('dot'), titleEl = d.getElementById('title');
 const announce = d.getElementById('announce'), main = d.querySelector('main');
-/* The agents line goes stale: drop it once its window (data-to) ended more than 14 days ago, as the build does, so a page served after that never shows an old figure. */
+/* The agents figures go stale: drop each (home's line, the agents world's "Merged" figure) once its window (data-to) ended more than 14 days ago, as the build does, so a page served after that never shows an old figure. */
 function dropStaleAgents(scope) {
   const today = Date.parse(new Date().toISOString().slice(0, 10));
-  scope.querySelectorAll('.agents[data-to]').forEach((el) => { const days = (today - Date.parse(el.dataset.to)) / 86400000; if (!(days <= 14)) el.remove(); });
+  scope.querySelectorAll('.agents[data-to], .figure[data-to]').forEach((el) => { const days = (today - Date.parse(el.dataset.to)) / 86400000; if (!(days <= 14)) el.remove(); });
 }
 const homeTpl = d.getElementById('home-title');
 dropStaleAgents(titleEl);
@@ -102,8 +102,9 @@ function chrome(id, animate, boot) {
     let links = '';
     if (info.site) links += '<a href="' + esc(info.site.href) + '">' + esc(info.site.label) + ' ↗</a>';
     if (info.story) links += '<a href="/writing/' + esc(info.story) + '" data-sheet="story-' + esc(info.story) + '">Read the story →</a>';
-    titleEl.innerHTML = '<p class="eyebrow mono">' + esc(g('n')) + ' / ' + esc(g('kd')) + ' · ' + esc(g('yr')) + '</p><h1 class="h1"' + (k.titleStyle ? ' style="' + esc(k.titleStyle) + '"' : '') + '>' + esc(g('nm')) + '</h1><p class="lede">' + esc(row.parentNode.querySelector('.line').textContent) + '</p><p class="facts mono">' + esc(info.fact || '') + '</p>' + (info.storeFact && info.checked ? '<p class="facts mono checked">Store facts checked ' + esc(info.checked) + '</p>' : '') + (info.note ? '<p class="note">' + esc(info.note) + '</p>' : '') + '<p class="links">' + links + '</p>';
+    titleEl.innerHTML = '<p class="eyebrow mono">' + esc(g('n')) + ' / ' + esc(g('kd')) + ' · ' + esc(g('yr')) + '</p><h1 class="h1"' + (k.titleStyle ? ' style="' + esc(k.titleStyle) + '"' : '') + '>' + esc(g('nm')) + '</h1><p class="lede">' + esc(row.parentNode.querySelector('.line').textContent) + '</p><p class="facts mono">' + esc(info.fact || '') + '</p>' + (info.figures || '') + (info.storeFact && info.checked ? '<p class="facts mono checked">Store facts checked ' + esc(info.checked) + '</p>' : '') + (info.note ? '<p class="note">' + esc(info.note) + '</p>' : '') + '<p class="links">' + links + '</p>';
   } else titleEl.innerHTML = homeTitle();
+  if (!boot) dropStaleAgents(titleEl);
   if (animate && !RM && titleEl.animate) titleEl.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: 240, fill: 'backwards', easing: 'cubic-bezier(.2,.7,.2,1)' });
 }
 function docTitle() {
@@ -339,7 +340,8 @@ tick(); setInterval(tick, 10000);
 (async () => {
   const r = route();
   const w = Q.get('w') && (Q.get('w') === 'orbit' || ORDER.includes(Q.get('w'))) ? Q.get('w') : null;
-  const startWorld = w || (r.sheet && (r.sheet.startsWith('story-') || r.sheet.startsWith('log-')) ? (d.getElementById(r.sheet)?.dataset.project || 'orbit') : r.world || 'orbit');
+  // A story or any Agent log sheet (the index too) starts on the world it opens over, so it never floods in from the orbit.
+  const startWorld = w || (r.sheet && (r.sheet.startsWith('story-') || r.sheet.startsWith('log')) ? (d.getElementById(r.sheet)?.dataset.project || 'orbit') : r.world || 'orbit');
   await go(startWorld, { instant: startWorld !== 'orbit', silent: true });
   if (Q.get('t') != null && cur) { paused = true; cur.f = clamp(+Q.get('t') * 1000 / (cur.handle.duration || 1e4), 0, .9999); redraw(); }
   const sh = Q.get('sheet') || r.sheet;

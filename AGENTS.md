@@ -43,6 +43,28 @@ Read only the guide relevant to the task. Do not duplicate these documents in th
   sentence only: never a title, branch name or repository name. The build drops the line when the
   file is missing, malformed or its window ended more than 14 days ago, and `stage.js` hides it
   client-side by the line's `data-to` date on the same rule.
+- Row 06 is **The agents** (`/projects/the-agents`, world `src/stage/worlds/the-agents.js`): the review
+  pipeline, BUILD / REVIEW / SHIP, with the dot as the work waiting at Review. It replaced Marketing Engine
+  in December 2026. Its copy is `fixed` in `src/content/worlds.ts`, so `merge.js` never takes its name,
+  kind, year, status or line from Sanity, at the build or in the client refresh, even though Sanity still
+  holds the old `marketing-engine` project. Its `aliases: ["marketing-engine"]` keep the Sanity story tagged
+  with the old slug linked from the row (`worldFor()` in `merge.js`) and make the build write a static
+  pointer page at `/projects/marketing-engine` (canonical to the new URL, `noindex`, an immediate meta
+  refresh and a plain link, no script; not in the sitemap or `llms.txt`). The world's dated figures under
+  its fact line come from `agents.json` (same 14-day rule, dropped client-side too) and the log (published
+  entries; the newest named as the work that shipped). Every log sheet opens over this world:
+  `LOG_WORLD` in `scripts/site/render.ts` is the one switch. The checked-in fallback (`projects.ts`,
+  `projectArticles.ts`) and the Studio schema keep the old id because they mirror Sanity.
+- `src/content/generated/x.json` holds About's "Build notes on X": the three newest published posts of
+  @TomMurtonTweets as `{ generated, handle, posts: [{ date, text, url }] }`, text without trailing hashtags.
+  It is written only by `node scripts/x/generate.mjs` (`--dry-run` prints instead), run by hand or on a
+  schedule on Tom's Mac and committed. The source is private configuration, never in this repo:
+  `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json`
+  (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`); only entries with
+  `status: "published"` and a `public_url` on that account count, and nothing else from the source is
+  written. On any failure it exits non-zero and leaves the file alone. The build renders the block as plain
+  HTML (no embed, no X script) with its disclosure line, and drops it when the file is missing, empty or not
+  exactly that shape. `refresh.js` never touches an element inside `[data-x]`, as with `[data-log]`.
 - The Agent log (`/log`) is Markdown in `src/content/log/`, never Sanity: one file per entry plus the
   standing page `_how-this-log-is-made.md`. `scripts/site/log.ts` validates every entry and fails the build
   on anything malformed; `scripts/site/markdown.ts` renders the supported Markdown subset (no dependency).
@@ -104,8 +126,12 @@ configuration or deployments.
   validation (`scripts/site/log.test.ts`, via `tsx --test`), then `scripts/verify-site.mjs` checks the
   built `dist/`: every sitemap URL has a rendered page with a title and self-referencing canonical,
   internal links resolve, the page count is exact, every log entry is in the sitemap and `llms.txt` with
-  its colophon, and no log page holds an email address. The count is `FIXED_PAGES` (23 at the time of
-  writing: 22 pages plus `/log`; update it when a world or a Sanity story is added) plus one per entry
+  its colophon, and no log page holds an email address. It also checks the moved-page pointer at
+  `/projects/marketing-engine`, that no page shows "Marketing Engine" as a row or page title, that no file in
+  `src/content/generated/` holds an email address and that `x.json` holds only its allowed keys; the unit
+  tests in `scripts/site/agents.test.ts` feed `merge()` hostile Sanity rows at both slugs. The count is
+  `FIXED_PAGES` (24 at the time of writing: 22 pages plus `/log`, all in the sitemap, plus the one moved-page
+  pointer, which is not; update it when a world, a Sanity story or an alias is added) plus one per entry
   file plus the standing page, so adding a log entry never needs a test edit. `node scripts/verify-levelbest-migration.mjs` checks the `/apps/level-best/`
   redirects.
 - Site and Studio structural changes: run `npm run build:all`.

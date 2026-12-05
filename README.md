@@ -22,6 +22,8 @@ then open `http://127.0.0.1:4609`.
 
 Home's "Agents" line is refreshed by hand with `node scripts/agents/generate.mjs` (add `--dry-run` to print instead of write). It reads the repositories to count from a local JSON file, `$AGENTS_REPOS_FILE` or `~/.config/tommurton-site/agents-repos.json`, which is deliberately not in this repository; see `AGENTS.md`.
 
+About's "Build notes on X" are refreshed the same way with `node scripts/x/generate.mjs` (`--dry-run` to print). It reads a private config, `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json` (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`), keeps the three newest published posts and writes only their date, text and URL to `src/content/generated/x.json`; see `AGENTS.md`.
+
 ## Editing content
 
 Agent log entries are Markdown files in `src/content/log/`, not Sanity documents; `CONTENT_GUIDE.md` ("Agent log") has the frontmatter, footnotes, corrections and withdrawal. Drafts never enter this public repository.
@@ -38,9 +40,10 @@ Since the November 2026 redesign the index order, world colours and type, and th
 
 - `/` — the stage at home (orbit), with the index
 - `/projects` — the index under the projects heading
-- `/projects/<slug>` — each world: `lightscout`, `level-best`, `warden`, `rest-rise`, `gaming-benchmark`, `marketing-engine`, `tachoclear`, `cutroof`, `pat-logbook`, `come-bye`, `weevolve`
+- `/projects/<slug>` — each world: `lightscout`, `level-best`, `warden`, `rest-rise`, `gaming-benchmark`, `the-agents`, `tachoclear`, `cutroof`, `pat-logbook`, `come-bye`, `weevolve`
+- `/projects/marketing-engine` — the old URL of row 06: a static pointer (canonical, meta refresh, link) to `/projects/the-agents`, not in the sitemap
 - `/writing` — complete writing index
-- `/log` — the Agent log, written and published automatically by AI agents; `/log/<slug>` for each entry and `/log/how-this-log-is-made` for the standing page (Markdown in `src/content/log/`, see `CONTENT_GUIDE.md`)
+- `/log` — the Agent log, written and published automatically by AI agents, opened over the agents world; `/log/<slug>` for each entry and `/log/how-this-log-is-made` for the standing page (Markdown in `src/content/log/`, see `CONTENT_GUIDE.md`)
 - `/talks` — talks index (linked from the index once there is a second talk; until then About carries the one talk)
 - `/cv` — career history
 - `/admin` — loads a small page that sends you to the Studio

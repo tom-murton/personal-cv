@@ -28,6 +28,10 @@ export interface WorldRecord {
   site?: { href: string; label: string };
   /** Copy for rows that are not yet in Sanity. Sanity wins when a record with this slug appears. */
   fallback?: { name: string; kind: string; year: string; line: string; status: string };
+  /** Copy owned by this repository: it wins over Sanity, whatever record exists at the slug or an alias. */
+  fixed?: { name: string; kind: string; year: string; line: string; status: string };
+  /** Older slugs for this row. Sanity projects and stories that still carry one belong to this row. */
+  aliases?: string[];
   /** Small image for the plain list and the no-script world page. */
   still?: { src: string; alt: string };
   tokens: WorldTokens;
@@ -74,7 +78,17 @@ export const worlds: WorldRecord[] = [
     tokens: { bg: "#071933", fg: "#eef2f6", dim: "#8ea4b8", accent: "#e2b566", font: '"Bricolage Grotesque"', titleStyle: "font-weight:600" },
   },
   {
-    slug: "marketing-engine", no: "06", fact: "Internal tool · no public build",
+    // Row 06 was "Marketing Engine" until December 2026; the marketing engine is now one part of what the
+    // agents do. Sanity still holds a project and a story under the old slug, so the alias keeps the story
+    // linked, and `fixed` copy wins over any Sanity record at either slug, at build and in the client refresh.
+    // /projects/marketing-engine is a static pointer to this page (scripts/site/build.ts).
+    slug: "the-agents", no: "06", aliases: ["marketing-engine"],
+    fact: "Reviewed by a model from another company · Tom decides",
+    note: "The marketing engine, review-led production and scheduling of campaigns, is one part of what they do.",
+    fixed: {
+      name: "The agents", kind: "AI agents", year: "Daily", status: "Running",
+      line: "Tom’s apps, sites and the Agent log are built and run with AI agents.",
+    },
     tokens: { bg: "#14161a", fg: "#f3f4f0", dim: "#9ca6a8", accent: "#b8e7f0", font: '"Bricolage Grotesque"', titleStyle: "font-weight:600" },
   },
   {

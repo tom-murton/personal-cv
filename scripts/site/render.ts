@@ -5,7 +5,7 @@
  */
 import type { ArticleBlock, Experience, WritingItem } from "../../src/content/types";
 import { benchmarkGames, madeLine, orbitTokens, worlds, xLink, type WorldTokens } from "../../src/content/worlds";
-import { isoDate, shortDate } from "../../src/stage/merge.js";
+import { isoDate, shortDate, worldFor } from "../../src/stage/merge.js";
 import { liveLine, type SiteContent } from "./content";
 import { FORMATS, STANDING_SLUG, longDate, newestPublished, type LogEntry } from "./log";
 
@@ -132,22 +132,57 @@ function phoneFacts(c: SiteContent) {
   return `<p class="facts mono phone-facts">${shipped ? `<b>Shipped</b> ${shipped}` : ""}${shipped && wrote ? "<br>" : ""}${wrote ? `<b>Wrote</b> ${wrote}` : ""}</p>`;
 }
 
+/** "127 changes merged across 8 repositories in the 7 days to 4 Dec 2026", or "" when the build dropped the figures. */
+function agentsText(c: SiteContent, verb = true) {
+  const a = c.agents;
+  if (!a || a.merged < 1 || a.repositories < 1) return "";
+  const days = Math.round((Date.parse(a.to) - Date.parse(a.from)) / 86400000) + 1;
+  return `${a.merged} ${a.merged === 1 ? "change" : "changes"}${verb ? " merged" : ""} across ${a.repositories} ${a.repositories === 1 ? "repository" : "repositories"} in the ${days} days to ${shortDate(a.to)}`;
+}
+
 /**
  * "Agents  31 changes merged across 10 repositories in the 7 days to 4 Dec 2026", from the committed
  * src/content/generated/agents.json. Empty when the build dropped the figures (missing, malformed or stale).
  */
 function agentsLine(c: SiteContent) {
-  const a = c.agents;
-  if (!a || a.merged < 1 || a.repositories < 1) return "";
-  const days = Math.round((Date.parse(a.to) - Date.parse(a.from)) / 86400000) + 1;
-  const text = `${a.merged} ${a.merged === 1 ? "change" : "changes"} merged across ${a.repositories} ${a.repositories === 1 ? "repository" : "repositories"} in the ${days} days to ${shortDate(a.to)}`;
-  return `<p class="facts mono agents" data-to="${esc(a.to)}"><a href="/#about" data-sheet="about"><b>Agents</b> ${esc(text)}</a></p>`;
+  const text = agentsText(c);
+  return text ? `<p class="facts mono agents" data-to="${esc(c.agents!.to)}"><a href="/#about" data-sheet="about"><b>Agents</b> ${esc(text)}</a></p>` : "";
+}
+
+/** "L004 · 5 Dec 2026": the newest published log entry, for the caption under SHIP in the agents world's scene. */
+function shippedLabel(c: SiteContent) {
+  const e = newestPublished(c.log);
+  return e ? `${e.id} · ${shortDate(e.published)}` : "";
+}
+
+/** The agents world (row 06). The Agent log's sheets open over it. */
+export const AGENTS_WORLD = "the-agents";
+
+/**
+ * The agents world's dated figures, under its fact line: the merged count from agents.json (dropped by the
+ * build, and by stage.js in the browser, on the home line's 14-day rule) and the Agent log's newest published
+ * entry, named as the work that shipped, with the number of published entries. Both are real and dated;
+ * either is left out when its source has nothing to show.
+ */
+export function agentsFigures(c: SiteContent) {
+  const merged = agentsText(c, false);
+  const published = c.log.entries.filter((e) => e.status === "published");
+  const e = newestPublished(c.log);
+  const out: string[] = [];
+  if (merged) out.push(`<p class="facts mono figure" data-to="${esc(c.agents!.to)}"><b>Merged</b> ${esc(merged)}</p>`);
+  if (e) {
+    const short = shortTitle(e.title, 46);
+    const full = short === e.title ? "" : ` title="${esc(e.title)}"`;
+    out.push(`<p class="facts mono figure" data-log><b>Shipped</b> <a href="/log/${esc(e.slug)}" data-sheet="log-${esc(e.slug)}"${full}>${esc(e.id)} ${esc(short)}</a>, ${esc(shortDate(e.published))}${ring} <span class="sep" aria-hidden="true">·</span> <a href="/log" data-sheet="log">${published.length} log ${published.length === 1 ? "entry" : "entries"}</a></p>`);
+  }
+  return out.join("");
 }
 
 /* ---------- the Agent log (src/content/log/, scripts/site/log.ts) ---------- */
 
-/** The world a log sheet opens over. Phase 3 replaces this with the agents world. */
-export const LOG_WORLD = "orbit";
+/** The world every log sheet (index, entries, standing page) opens over: the one switch. */
+export const LOG_WORLD: string = AGENTS_WORLD;
+const logProject = () => (LOG_WORLD === "orbit" ? "" : LOG_WORLD);
 const STANDING_PATH = `/log/${STANDING_SLUG}`;
 const ring = `<span class="ring" aria-hidden="true"></span>`;
 const standingLink = (text = "How this log is made") => `<a href="${STANDING_PATH}" data-sheet="log-${STANDING_SLUG}">${esc(text)}</a>`;
@@ -185,7 +220,7 @@ export function logIndexSheet(c: SiteContent, primary: boolean) {
   const lead = newestPublished(c.log);
   const rest = entries.filter((e) => e !== lead);
   const range = entries.length ? `${entries[entries.length - 1].id}${entries.length > 1 ? `–${entries[0].id}` : ""}` : "";
-  return `<section class="sheet log-index" id="log" aria-labelledby="log-h" tabindex="-1" data-project="" data-marker="ring" data-log>
+  return `<section class="sheet log-index" id="log" aria-labelledby="log-h" tabindex="-1" data-project="${esc(logProject())}" data-marker="ring" data-log>
     ${close}
     <p class="sheet-label mono">${ring}${range ? `${esc(range)} · newest first` : "Agent log"}</p>
     <${H} id="log-h">Agent log</${H}>
@@ -213,7 +248,7 @@ export function logEntrySheet(c: SiteContent, e: LogEntry, primary: boolean) {
   const id = `log-${e.slug}`;
   const withdrawn = e.status === "withdrawn";
   const corrections = !withdrawn && e.corrections.length ? `<section class="corrections" aria-labelledby="${id}-corr"><h3 id="${id}-corr" class="mono">Corrections</h3><ol>${e.corrections.map((x) => `<li><time datetime="${esc(x.date)}">${esc(shortDate(x.date))}</time> ${esc(x.text)}</li>`).join("")}</ol></section>` : "";
-  return `<article class="sheet article log-entry${withdrawn ? " is-withdrawn" : ""}" id="${id}" aria-labelledby="${id}-h" tabindex="-1" data-project="${esc(LOG_WORLD === "orbit" ? "" : LOG_WORLD)}" data-marker="ring" data-log>
+  return `<article class="sheet article log-entry${withdrawn ? " is-withdrawn" : ""}" id="${id}" aria-labelledby="${id}-h" tabindex="-1" data-project="${esc(logProject())}" data-marker="ring" data-log>
     ${close}
     <p class="sheet-label mono">${ring}Agent log / ${esc(e.id)} · ${esc(logFormat(e))} · ${esc(shortDate(e.published))}${withdrawn ? " · Withdrawn" : ""}</p>
     <${H} id="${id}-h">${esc(e.title)}</${H}>
@@ -229,7 +264,7 @@ export function logStandingSheet(c: SiteContent, primary: boolean) {
   const s = c.log.standing!;
   const H = primary ? "h1" : "h2";
   const id = `log-${STANDING_SLUG}`;
-  return `<article class="sheet article log-entry" id="${id}" aria-labelledby="${id}-h" tabindex="-1" data-project="" data-marker="ring" data-log>
+  return `<article class="sheet article log-entry" id="${id}" aria-labelledby="${id}-h" tabindex="-1" data-project="${esc(logProject())}" data-marker="ring" data-log>
     ${close}
     <p class="sheet-label mono">${ring}Agent log / standing page · updated ${esc(shortDate(s.updated))}</p>
     <${H} id="${id}-h">${esc(s.title)}</${H}>
@@ -257,13 +292,13 @@ export function checkedLine(row: Row) {
   return row.storeFact && row.checked ? `<p class="facts mono checked">Store facts checked ${esc(shortDate(row.checked))}</p>` : "";
 }
 
-export function worldTitle(row: Row) {
+export function worldTitle(row: Row, figures = "") {
   const links = [
     row.site ? `<a href="${esc(row.site.href)}">${esc(row.site.label)} ↗</a>` : "",
     row.story ? `<a href="/writing/${esc(row.story)}" data-sheet="story-${esc(row.story)}">Read the story →</a>` : "",
   ].join("");
   const world = worlds.find((w) => w.slug === row.slug);
-  return `<p class="eyebrow mono">${esc(row.no)} / ${esc(row.kind)} · ${esc(row.year)}</p><h1 class="h1"${row.tokens.titleStyle ? ` style="${esc(row.tokens.titleStyle)}"` : ""}>${esc(row.name)}</h1><p class="lede">${esc(row.line)}</p><p class="facts mono">${esc(row.fact)}</p>${checkedLine(row)}${row.note ? `<p class="note">${esc(row.note)}</p>` : ""}<p class="links">${links}</p>${world?.still ? `<figure class="still"><img src="${esc(world.still.src)}" width="96" height="96" alt="${esc(world.still.alt)}"></figure>` : ""}`;
+  return `<p class="eyebrow mono">${esc(row.no)} / ${esc(row.kind)} · ${esc(row.year)}</p><h1 class="h1"${row.tokens.titleStyle ? ` style="${esc(row.tokens.titleStyle)}"` : ""}>${esc(row.name)}</h1><p class="lede">${esc(row.line)}</p><p class="facts mono">${esc(row.fact)}</p>${figures}${checkedLine(row)}${row.note ? `<p class="note">${esc(row.note)}</p>` : ""}<p class="links">${links}</p>${world?.still ? `<figure class="still"><img src="${esc(world.still.src)}" width="96" height="96" alt="${esc(world.still.alt)}"></figure>` : ""}`;
 }
 
 function rowLink(r: Row) {
@@ -330,11 +365,44 @@ function talksSheet(c: SiteContent, primary: boolean) {
   </section>`;
 }
 
+/** The first sentence of a post, cut at a word boundary if it is still long. A full stop inside "1.5" is not an end. */
+export function firstSentence(text: string, max = 120) {
+  const first = text.split(/(?<=[.!?])\s+(?=["“‘'(]?[A-Z0-9])/)[0].trim();
+  if (first.length <= max) return first;
+  const cut = first.slice(0, max + 1);
+  const at = cut.lastIndexOf(" ");
+  return `${(at > 40 ? cut.slice(0, at) : first.slice(0, max)).replace(/[\s,;:.\u2013\u2014-]+$/, "")}…`;
+}
+
+/** The disclosure that always travels with the posts. */
+export const X_DISCLOSURE = "These posts are drafted by Tom's agents in his voice and go out under his standing approval.";
+
+/**
+ * "Build notes on X" in About: plain server HTML from src/content/generated/x.json, no embed and no X script.
+ * Each post: its date, its first sentence and "on X ↗"; then the profile link and the disclosure, always
+ * together. data-x keeps the client refresh away from it, as data-log does for the log.
+ */
+function xBlock(c: SiteContent) {
+  const x = c.x;
+  if (!x || !x.posts.length) return "";
+  const profile = `https://x.com/${x.handle}`;
+  return `<section class="x-notes" aria-labelledby="x-notes-h" data-x>
+      <h3 id="x-notes-h" class="mono">Build notes on X</h3>
+      <ol>
+        ${x.posts.map((p) => `<li><time class="mono" datetime="${esc(p.date)}">${esc(shortDate(p.date))}</time><span>${esc(firstSentence(p.text))} <a href="${esc(p.url)}" aria-label="${esc(`Read the post of ${shortDate(p.date)} on X`)}">on X ↗</a></span></li>`).join("\n        ")}
+      </ol>
+      <p class="facts mono"><a href="${esc(profile)}">@${esc(x.handle)} on X ↗</a></p>
+      <p class="x-disclosure">${esc(X_DISCLOSURE)}</p>
+    </section>`;
+}
+
 function aboutSheet(c: SiteContent) {
   const social = c.content.site.socialLinks;
   const linkedIn = social.find((s) => /linkedin/i.test(s.href));
   const github = social.find((s) => /github/i.test(s.href));
-  const links = [{ label: "Read the CV", href: "/cv" }, linkedIn, xLink, github].filter(Boolean) as { label: string; href: string }[];
+  const notes = xBlock(c);
+  // With the block shown, its own profile link replaces the "Build notes on X" link, so the label appears once.
+  const links = [{ label: "Read the CV", href: "/cv" }, linkedIn, notes ? null : xLink, github].filter(Boolean) as { label: string; href: string }[];
   return `<section class="sheet" id="about" aria-labelledby="about-h" tabindex="-1">
     ${close}
     <p class="sheet-label mono">About</p>
@@ -343,6 +411,7 @@ function aboutSheet(c: SiteContent) {
     <p>${esc(madeLine)}</p>
     ${c.liveCount > 0 ? `<p class="facts mono">${esc(liveLine(c.liveCount))} · their home is <a href="https://weevolve.app/">WeEvolve ↗</a></p>` : ""}
     ${(hasTalks(c) ? [] : c.merged.talks).map((t) => `<p class="facts mono"><b>Spoken</b> ${esc(t.event)}, ${esc(monthYear(t.date))} · <a href="${esc(t.href)}">${esc(t.title)} ↗</a></p>`).join("\n    ")}
+    ${notes}
     <p>${links.map((l) => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(" · ")}</p>
   </section>`;
 }
@@ -350,7 +419,7 @@ function aboutSheet(c: SiteContent) {
 export function storySheet(c: SiteContent, story: WritingItem, primary: boolean) {
   const H = primary ? "h1" : "h2";
   const label = story.projectName ? `Project story / ${story.projectName} · ${shortDate(story.date)}` : `Project story · ${shortDate(story.date)}`;
-  return `<article class="sheet article" id="story-${esc(story.id)}" aria-labelledby="story-${esc(story.id)}-h" tabindex="-1" data-project="${esc(story.projectId ?? "")}">
+  return `<article class="sheet article" id="story-${esc(story.id)}" aria-labelledby="story-${esc(story.id)}-h" tabindex="-1" data-project="${esc(worldFor(story.projectId, worlds))}">
     ${close}
     <p class="sheet-label mono">${esc(label)}</p>
     <${H} id="story-${esc(story.id)}-h">${esc(story.title)}</${H}>
@@ -370,7 +439,7 @@ function stageData(c: SiteContent, page: { world: string; sheet?: string }) {
     tokens: Object.fromEntries([["orbit", orbitTokens], ...c.merged.rows.map((r) => [r.slug, r.tokens])]),
     store: c.store,
     wrote: c.merged.wrote?.slug ?? "",
-    rows: Object.fromEntries(c.merged.rows.map((r) => [r.slug, { fact: r.fact, storeFact: r.storeFact, checked: shortDate(r.checked), note: r.note, site: r.site, story: r.story }])),
+    rows: Object.fromEntries(c.merged.rows.map((r) => [r.slug, { fact: r.fact, storeFact: r.storeFact, checked: shortDate(r.checked), note: r.note, site: r.site, story: r.story, ...(r.slug === AGENTS_WORLD ? { figures: agentsFigures(c), shipped: shippedLabel(c) } : {}) }])),
     worlds: worlds.map(({ tokens: _t, still: _s, ...w }) => w),
     games: benchmarkGames,
     sanity: { projectId: "jbch6ec7", dataset: "production" },
@@ -401,7 +470,7 @@ export function renderStagePage(c: SiteContent, css: string, page: StagePage) {
     : page.sheet === "log-standing" ? logStandingSheet(c, true)
     : "";
   let title: string;
-  if (page.title === "world" && row) title = `<section class="title" id="title">${worldTitle(row)}</section>`;
+  if (page.title === "world" && row) title = `<section class="title" id="title">${worldTitle(row, row.slug === AGENTS_WORLD ? agentsFigures(c) : "")}</section>`;
   else if (page.title === "projects") {
     const p = c.content.collections.projects;
     title = `<section class="title" id="title"><p class="eyebrow mono">${esc(p.eyebrow)}</p><h1 class="h1">${esc(p.title)}</h1><p class="lede">${esc(p.description)}</p>${phoneFacts(c)}</section>`;
@@ -432,6 +501,37 @@ ${stageData(c, { world: page.world, sheet: page.sheet === "story" && page.story 
 
 export function storyDescription(story: WritingItem) {
   return story.description || firstParagraph(story.body);
+}
+
+/**
+ * A project page that moved (an older slug in a world's `aliases`): a small static page at the old URL
+ * that names the new one as canonical, is kept out of search, and sends the visitor on at once without
+ * script (a meta refresh, plus a plain link for anything that ignores it). Not in the sitemap or llms.txt.
+ */
+export function renderMoved(row: Row) {
+  const path = `/projects/${row.slug}`;
+  const url = new URL(path, origin).toString();
+  return `<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(row.name)} — Tom Murton</title>
+<link rel="canonical" href="${url}">
+<meta name="robots" content="noindex,follow">
+<meta http-equiv="refresh" content="0; url=${path}">
+<meta name="theme-color" content="${orbitTokens.bg}">
+<link rel="icon" href="/favicon.png" type="image/png">
+<style>@font-face{font-family:"Bricolage Grotesque";src:url("/stage/fonts/bricolage-grotesque-latin-opsz-normal.woff2") format("woff2");font-weight:200 800;font-display:swap}html{background:${orbitTokens.bg};color:${orbitTokens.fg};font:400 1.1rem/1.5 "Bricolage Grotesque",system-ui,sans-serif}body{margin:0;padding:clamp(2rem,8vw,6rem) clamp(1rem,6vw,4rem)}a{color:${orbitTokens.fg};text-underline-offset:.2em}a:focus-visible{outline:2px solid ${orbitTokens.accent};outline-offset:3px}h1{font-weight:600;font-size:clamp(2rem,7vw,4rem);line-height:1;letter-spacing:-.04em;margin:0 0 1rem}p{max-width:34em;margin:0 0 .8rem;color:${orbitTokens.dim}}</style>
+</head>
+<body>
+<main>
+<h1><a href="${path}">${esc(row.name)}</a></h1>
+<p>This page has moved to <a href="${path}">${esc(url.replace(/^https:\/\//, ""))}</a>.${row.note ? ` ${esc(row.note)}` : ""}</p>
+</main>
+</body>
+</html>
+`;
 }
 
 /* ---------- the CV: plain, fast and printable, with no stage and no script ---------- */

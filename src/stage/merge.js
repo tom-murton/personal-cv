@@ -15,6 +15,8 @@
  *   its record's fallback copy, so the rows that exist only here survive until Tom publishes them.
  * - A project whose App Store listing the lookup returned is Live with that version and date,
  *   whatever the CMS says. Such a row is marked storeFact, so its page can say when the facts were read.
+ * - A world with `fixed` copy (the agents row) never takes its name, kind, year, status or line from
+ *   Sanity, and its `aliases` (older slugs) still attach Sanity stories to it.
  * - The headline keeps its comma and a typographic apostrophe.
  */
 
@@ -42,6 +44,16 @@ export function isoDate(value) {
   return "";
 }
 
+/**
+ * The row a project or story slug belongs to: its own slug, or the row that lists it as an older alias
+ * (a Sanity story still tagged "marketing-engine" belongs to "the-agents"). "" when no row claims it.
+ */
+export function worldFor(slug, worlds) {
+  if (!slug) return "";
+  const w = (worlds || []).find((x) => x.slug === slug || (x.aliases || []).includes(slug));
+  return w ? w.slug : "";
+}
+
 function headline(title) {
   let t = String(title || "").trim().replace(/'/g, "’");
   if (t && !/[,.;:!?]$/.test(t)) t += ",";
@@ -52,11 +64,13 @@ export function merge(content, worlds, store, games) {
   const bySlug = new Map((content.projects || []).map((p) => [p.id, p]));
   const stories = (content.writing || []).filter((w) => w.articleType === "project-story" || (w.body && w.body.length));
   const storyFor = new Map();
-  for (const s of stories) if (s.projectId && !storyFor.has(s.projectId)) storyFor.set(s.projectId, s.id);
+  for (const s of stories) { const row = worldFor(s.projectId, worlds) || s.projectId; if (row && !storyFor.has(row)) storyFor.set(row, s.id); }
 
   const rows = worlds.map((w) => {
-    const p = bySlug.get(w.slug);
-    const f = w.fallback || {};
+    // A row with fixed copy ignores Sanity entirely, at its slug and at any alias, so neither the build nor
+    // the client refresh can bring an old name back. Other rows use their Sanity record, then the fallback.
+    const p = w.fixed ? null : bySlug.get(w.slug);
+    const f = w.fixed || w.fallback || {};
     const listing = w.appStoreId && store[w.appStoreId];
     let status = (p && p.status) || f.status || "";
     let fact = w.fact || "";

@@ -9,7 +9,7 @@
  * sheet), and nothing here may change, move or remove an element inside data-log: setText() and
  * owned() refuse to, and no query below reaches the log's containers.
  */
-import { merge, shortDate, isoDate } from '/stage/merge.js';
+import { merge, shortDate, isoDate, worldFor } from '/stage/merge.js';
 
 const QUERY = `{
   "hero": *[_id == "portfolio-site-settings"][0].hero,
@@ -42,7 +42,8 @@ export function toContent(raw) {
   };
 }
 
-const isLog = (el) => Boolean(el && el.closest && el.closest('[data-log]'));
+/* The X block in About (data-x) is repository content too, from src/content/generated/x.json: guarded the same way. */
+const isLog = (el) => Boolean(el && el.closest && el.closest('[data-log], [data-x]'));
 function setText(el, value) { if (el && value && !isLog(el) && el.textContent !== value) el.textContent = value; }
 /** The first match in scope that is not part of the Agent log (works on a <template>'s fragment too). */
 function owned(scope, selector) { return [...scope.querySelectorAll(selector)].find((el) => !isLog(el)) || null; }
@@ -112,7 +113,7 @@ export async function storyFromCms(slug, data) {
   const a = await fetchJson(data, '*[_type == "portfolioArticle" && visible != false && slug.current == $s][0]{ title, dateLabel, projectName, "projectId": relatedProject->slug.current, body }'.replace('$s', JSON.stringify(slug)));
   if (!a || !a.body) return null;
   const el = document.createElement('article');
-  el.className = 'sheet article'; el.id = 'story-' + slug; el.tabIndex = -1; el.dataset.project = a.projectId || '';
+  el.className = 'sheet article'; el.id = 'story-' + slug; el.tabIndex = -1; el.dataset.project = worldFor(a.projectId, data.worlds);
   el.setAttribute('aria-labelledby', 'story-' + slug + '-h');
   el.innerHTML = '<button class="sheet-close mono" type="button">Close ✕</button><p class="sheet-label mono">' + esc(a.projectName ? 'Project story / ' + a.projectName + ' · ' + shortDate(a.dateLabel) : 'Project story · ' + shortDate(a.dateLabel)) + '</p><h2 id="story-' + esc(slug) + '-h">' + esc(a.title) + '</h2><div class="prose">' + body(a.body) + '</div><p class="closing mono"><a href="/writing" data-sheet="writing">← All writing</a></p>';
   return el;

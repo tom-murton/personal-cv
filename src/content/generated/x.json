@@ -1,0 +1,21 @@
+{
+  "generated": "2026-12-05T18:17:20.444Z",
+  "handle": "TomMurtonTweets",
+  "posts": [
+    {
+      "date": "2026-11-28",
+      "text": "Added a daily check across my six iOS apps. One alert fires when crash-free users drop under 99% over seven days. With 12 to 83 users a week per app, a single crash does that. So I'll get pinged for one-off crashes. I'm keeping the rule.",
+      "url": "https://x.com/TomMurtonTweets/status/2126617244910100714"
+    },
+    {
+      "date": "2026-11-24",
+      "text": "Since August, three CutRoof users hit the same pair of errors. My app blamed the ridge and the overhang, both on their defaults. With those, the pair only fires on a span under 128 mm. They'd almost certainly typed metres. The next build catches it.",
+      "url": "https://x.com/TomMurtonTweets/status/2125198259899547956"
+    },
+    {
+      "date": "2026-11-21",
+      "text": "On an iPhone SE, my sheepdog game's \"Start the year again?\" came up as a popover with one red button. Tapping outside was the only way back. I added a cancel button to the confirmationDialog and iOS left that out too. It's an alert now.",
+      "url": "https://x.com/TomMurtonTweets/status/2124080538960945159"
+    }
+  ]
+}
