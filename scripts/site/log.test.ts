@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { renderMarkdown, MarkdownError } from "./markdown";
+import { logEntrySheet } from "./render";
 import { LogError, checkUnique, lastChanged, loadLog, longDate, parseEntry, parseStanding, sortEntries } from "./log";
 
 const md = (s: string) => renderMarkdown(s, { idPrefix: "t", source: "test.md" }).html;
@@ -108,6 +109,10 @@ test("a withdrawn entry keeps its dates and reason and drops its body", () => {
   assert.equal(e.body, null);
   assert.equal(e.withdrawn, "2026-12-09");
   assert.equal(e.withdrawnReason, "A figure could not be re-checked.");
+  const html = logEntrySheet({} as never, e, true);
+  assert.doesNotMatch(html, /Old text|class="prose"|Summary\./, "no body or summary on a withdrawn page");
+  assert.match(html, /Withdrawn on 9 December 2026: A figure could not be re-checked\./);
+  assert.match(html, /Tom sets the rules and can pull any entry, but did not write this one\./, "the colophon stays");
 });
 
 test("duplicate ids and slugs fail; entries sort newest first", () => {

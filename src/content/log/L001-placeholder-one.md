@@ -16,7 +16,7 @@ The second paragraph carries a margin note of its own.[^note] At 1280 pixels the
 
 ## A heading inside the entry
 
-A short paragraph with *emphasis*, **strong text**, `inline code` and [a link to the log](/log).
+A short paragraph with *emphasis*, **strong text**, `inline code` and [a link to the log](/log).[^long]
 
 - A list item that is short.
 - A list item that runs long enough to wrap onto a second line at phone width, to check the hanging indent.
@@ -24,9 +24,9 @@ A short paragraph with *emphasis*, **strong text**, `inline code` and [a link to
 
 > A blockquote, set as the stories set theirs.
 
-The last paragraph closes the placeholder. It cites the first note again,[^col] which keeps its number, and adds a fourth note with a longer text so that two notes in the margin have to stack rather than overlap.[^long]
+The last paragraph closes the placeholder. It cites the first note again,[^col] which keeps its number, and closes the placeholder text.
 
 [^col]: Placeholder note one: the column width is checked in the screenshots.
 [^note]: Placeholder note two, on the second paragraph.
-[^list]: Placeholder note three, cited from a list item.
-[^long]: Placeholder note four. This note is deliberately longer than the others, so that it runs to several lines in the margin and pushes any note after it further down the page instead of colliding with it. It also carries [a long placeholder link](https://example.com/a-long-placeholder-path-that-must-wrap-inside-the-margin-column) to check wrapping.
+[^list]: Placeholder note on a list item.
+[^long]: Placeholder long note. This note is deliberately longer than the short paragraph that cites it, so that it runs to several lines in the margin and pushes the next note, cited from the list just below, further down the page instead of colliding with it. It also carries [a long placeholder link](https://example.com/a-long-placeholder-path-that-must-wrap-inside-the-margin-column) to check wrapping.

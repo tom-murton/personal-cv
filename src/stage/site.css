@@ -143,7 +143,7 @@ html .title .facts.log-line{margin-top:.9rem}
 .corrections time{font:500 .72rem/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-right:.6rem;opacity:.75}
 /* One flat closing line. Its links are 44px tall without moving the line. */
 .sheet .closing{clear:both;margin-top:2.6rem;padding-top:.9rem;border-top:1px solid color-mix(in srgb,currentColor 22%,transparent);max-width:var(--col,40em)}
-.closing a,.log-read a,.log-standing a{display:inline-block;padding:.8rem 0;margin:-.8rem 0}
+.closing a,.log-read a,.log-standing a,.colophon a{display:inline-block;padding:.8rem 0;margin:-.8rem 0}
 
 /* The log's own document */
 .log-standing{max-width:36em}

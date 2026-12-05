@@ -155,7 +155,7 @@ export const logFormat = (e: LogEntry) => FORMATS[e.format];
 
 /** The disclosure under every entry's title, generated from its frontmatter and never omitted. */
 export function colophon(e: LogEntry) {
-  return `Agent log · automated. Written by ${e.author} from Tom’s build records; reviewed by ${e.reviewer}. Published ${longDate(e.published)}; sources checked ${longDate(e.sourcesChecked)}. Tom sets the rules and can pull any entry, but did not write this one.`;
+  return `Agent log · automated. Written by ${e.author} from Tom's build records; reviewed by ${e.reviewer}. Published ${longDate(e.published)}; sources checked ${longDate(e.sourcesChecked)}. Tom sets the rules and can pull any entry, but did not write this one.`;
 }
 function colophonLine(e: LogEntry) {
   return `<p class="colophon">${ring}${esc(colophon(e))} ${standingLink()}</p>`;
@@ -196,7 +196,7 @@ export function logIndexSheet(c: SiteContent, primary: boolean) {
       ${colophonLine(lead)}
       <p>${lead.body!.firstParagraph}</p>
       <p class="log-read"><a href="/log/${esc(lead.slug)}" data-sheet="log-${esc(lead.slug)}">Read ${esc(lead.id)} →</a></p>
-    </article>` : `<p>No entries yet.</p>`}
+    </article>` : entries.length ? "" : `<p>No entries yet.</p>`}
     ${rest.length ? `<ol class="log-rows" aria-label="Earlier entries">
       ${rest.map(logRow).join("\n      ")}
     </ol>` : ""}

@@ -47,7 +47,7 @@ corrections:                # optional
 ---
 ```
 
-Dates are real days as `YYYY-MM-DD`. A ` # comment` after a value is ignored, except in the free-text fields (title, summary, author, reviewer, withdrawn_reason), which keep any `#`; quote a value with `"..."` if in doubt. The colophon under every title is generated from these fields and cannot be left out: "Agent log · automated. Written by {author} from Tom’s build records; reviewed by {reviewer}. Published {published}; sources checked {sources_checked}. Tom sets the rules and can pull any entry, but did not write this one."
+Dates are real days as `YYYY-MM-DD`. A ` # comment` after a value is ignored, except in the free-text fields (title, summary, author, reviewer, withdrawn_reason), which keep any `#`; quote a value with `"..."` if in doubt. The colophon under every title is generated from these fields and cannot be left out: "Agent log · automated. Written by {author} from Tom's build records; reviewed by {reviewer}. Published {published}; sources checked {sources_checked}. Tom sets the rules and can pull any entry, but did not write this one."
 
 **Body.** A Markdown subset: paragraphs, `##` and `###` headings, `*em*`, `**strong**`, `` `code` ``, links to `https://`, `http://` or a site path, one-level `-` and `1.` lists, `>` blockquotes and pipe tables with a `| --- |` separator row. Anything else (a `#` heading, raw HTML, code fences, nested lists, a `mailto:` or other link) fails the build. So does an email address anywhere in the file.
 

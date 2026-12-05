@@ -70,7 +70,7 @@ for (const file of entryFiles) {
   const html = await readFile(join(dist, fileFor(path)), "utf8").catch(() => "");
   const article = html.match(new RegExp(`<article class="sheet article log-entry[^"]*" id="log-${slug}"[\\s\\S]*?</article>`))?.[0] ?? "";
   if (!article) fail(`${path}: no entry article`);
-  else if (!/Agent log · automated\. Written by .+ from Tom’s build records; reviewed by .+\. Published \d{1,2} [A-Z][a-z]+ \d{4}; sources checked \d{1,2} [A-Z][a-z]+ \d{4}\. Tom sets the rules and can pull any entry, but did not write this one\./.test(article)) fail(`${path}: the colophon is missing from its article`);
+  else if (!/Agent log · automated\. Written by .+ from Tom's build records; reviewed by .+\. Published \d{1,2} [A-Z][a-z]+ \d{4}; sources checked \d{1,2} [A-Z][a-z]+ \d{4}\. Tom sets the rules and can pull any entry, but did not write this one\./.test(article)) fail(`${path}: the colophon is missing from its article`);
   if (!/<meta name="author" content="[^"]*\(automated\)">/.test(html)) fail(`${path}: author metadata does not name the agent`);
 }
 for (const path of logPaths) {
