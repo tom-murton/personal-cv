@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { merge, worldFor } from "./merge.js";
 import { worlds } from "../../src/content/worlds";
-import { firstSentence } from "./render";
+import { firstSentence, openingParagraph } from "./render";
 import { select, stripTrailingHashtags, unsafe } from "../x/generate.mjs";
 
 const hostile = {
@@ -63,4 +63,11 @@ test("the X generator keeps only published posts with a status URL, newest three
   assert.equal(stripTrailingHashtags("#Only #Tags"), "");
   for (const bad of ["see /Users/someone/notes.txt", "it cost £40", "spent $12 on it", "cloned github.com/a/b", "about 30 GBP", "the secret-project build"]) assert.ok(unsafe(bad, ["secret-project"]), bad);
   for (const ok of ["CutRoof 1.5 is out", "a span under 128 mm", "12 to 83 users a week", "and/or"]) assert.equal(unsafe(ok), "", ok);
+});
+
+test("home's opening paragraph is Tom's wording, with the generated count, and drops the count without a lookup", () => {
+  const copy = "I'm a product manager. In my spare time I build apps as a hobby. It started with LightScout, a photography app I wanted for my own trips, and I've been really interested in AI ever since.";
+  assert.equal(openingParagraph({ liveCount: 10 } as never), `${copy} There are ten apps and games on the App Store now.`);
+  assert.equal(openingParagraph({ liveCount: 0 } as never), copy);
+  assert.doesNotMatch(openingParagraph({ liveCount: 10 } as never), /\u2014/);
 });

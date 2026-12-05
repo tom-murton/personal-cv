@@ -19,11 +19,11 @@ Do not delete `public/sw.js` or `public/registerSW.js`, or add a domain-level `w
 
 1. writes the Vite shell for `/admin` and each `/designs` study;
 2. fetches published content from Sanity (`jbch6ec7/production`, falling back to `src/content/` if Sanity is unreachable) and the App Store lookup (keeping `src/content/generated/app-store.json` if it fails);
-3. renders every public URL as complete HTML, copies `src/stage/` (minified) and the vendored world modules to `dist/stage/`, and writes `sitemap.xml`, `llms.txt` and `_redirects`.
+3. renders every public URL (and `404.html`) as complete HTML with the one stylesheet inlined, copies the fonts and images under `src/stage/` to `dist/stage/`, and writes `sitemap.xml`, `llms.txt` and `_redirects`.
 
-A weekly scheduled rebuild (a Vercel deploy hook on a schedule) is required: the home "Agents" line is dropped at build once its window is more than 14 days old, and `stage.js` only hides it for script-enabled visits, so the no-script case depends on a fresh deploy.
+A weekly scheduled rebuild (a Vercel deploy hook on a schedule) is required: home's merged-changes figure is dropped at build once its window is more than 14 days old, and a few inline lines only hide it for script-enabled visits, so the no-script case depends on a fresh deploy.
 
-Pages are therefore as fresh as the last deploy, and a small script refreshes the index and story list from Sanity's CDN after load, so a published edit appears without a deploy. That refresh needs the page's origin in the Sanity project's CORS origins (`tommurton.com` already is; preview and local origins are not, so the refresh is skipped silently there). A brand-new story gets its own `/writing/<slug>` HTML at the next deploy; until then it opens as a sheet from the refreshed list.
+Pages are as fresh as the last deploy. Since the December 2026 redesign there is no client refresh from Sanity: a published Sanity edit, a new story or a new App Store release appears at the next build (the weekly scheduled deploy, or any push to `main`).
 
 ## Vercel project settings
 

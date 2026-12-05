@@ -1,6 +1,6 @@
 # Tom Murton — personal site
 
-A portfolio for projects, writing, talks and career history: one stage and one index, where selecting a project floods the stage with that product's own loop and a single dot travels between them. Every public URL is complete HTML rendered at build time from a private Sanity CMS. The alternative Codex and Claude prototypes remain available under `/designs`.
+A portfolio for the apps Tom builds in his spare time, how he builds them, the Agent log, his writing, talks and career history. Since the December 2026 redesign home is one long page in chapters (a full-bleed LightScout photograph with the opening lines, Apps, How I build them, Agent log, Writing, Elsewhere), and every other public URL is an ordinary page in the same design system. Every page is complete HTML rendered at build time from a private Sanity CMS and a few generated files, with no client framework. The alternative Codex and Claude prototypes remain available under `/designs`.
 
 AI development tools should start with [AGENTS.md](./AGENTS.md), the canonical guide to the architecture, sources of truth, validation and deployment boundaries. Codex and Claude Code read `AGENTS.md` directly; `GEMINI.md` loads the same instructions for Gemini.
 
@@ -20,9 +20,9 @@ npm run build && node scripts/preview-server.mjs 4609
 
 then open `http://127.0.0.1:4609`.
 
-Home's "Agents" line is refreshed by hand with `node scripts/agents/generate.mjs` (add `--dry-run` to print instead of write). It reads the repositories to count from a local JSON file, `$AGENTS_REPOS_FILE` or `~/.config/tommurton-site/agents-repos.json`, which is deliberately not in this repository; see `AGENTS.md`.
+The merged-changes figure in home's "How I build them" is refreshed by hand with `node scripts/agents/generate.mjs` (add `--dry-run` to print instead of write). It reads the repositories to count from a local JSON file, `$AGENTS_REPOS_FILE` or `~/.config/tommurton-site/agents-repos.json`, which is deliberately not in this repository; see `AGENTS.md`.
 
-About's "Build notes on X" are refreshed the same way with `node scripts/x/generate.mjs` (`--dry-run` to print). It reads a private config, `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json` (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`), keeps the three newest published posts and writes only their date, text and URL to `src/content/generated/x.json`; see `AGENTS.md`.
+The "Build notes on X" in home's Elsewhere chapter are refreshed the same way with `node scripts/x/generate.mjs` (`--dry-run` to print). It reads a private config, `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json` (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`), keeps the three newest published posts and writes only their date, text and URL to `src/content/generated/x.json`; see `AGENTS.md`.
 
 ## Editing content
 
@@ -31,21 +31,22 @@ Agent log entries are Markdown files in `src/content/log/`, not Sanity documents
 See [CONTENT_GUIDE.md](./CONTENT_GUIDE.md) for setup and editing instructions. The admin can:
 
 - add projects, articles and talks;
-- edit project names, kinds, years and lines, the headline, stories, talks and the CV;
+- edit project names, kinds, years and lines, the About text, stories, talks and the CV;
 - reorder writing, talks and the CV.
 
-Since the November 2026 redesign the index order, world colours and type, and the Studio's appearance controls (theme, type scale, density, card height, corners, grid gaps, backdrop, motion and project rows) no longer affect the public site; see `CONTENT_GUIDE.md`.
+The project order, home's plain app descriptions and the Studio's appearance controls are not editable in the Studio: the order and descriptions live in `src/content/worlds.ts`, and the theme, type, density and motion controls no longer affect the public site; see `CONTENT_GUIDE.md`. Content changes reach the site at the next build (a weekly scheduled deploy runs; any push to `main` also rebuilds).
 
 ## Main routes
 
-- `/` — the stage at home (orbit), with the index
-- `/projects` — the index under the projects heading
-- `/projects/<slug>` — each world: `lightscout`, `level-best`, `warden`, `rest-rise`, `gaming-benchmark`, `the-agents`, `tachoclear`, `cutroof`, `pat-logbook`, `come-bye`, `weevolve`
-- `/projects/marketing-engine` — the old URL of row 06: a static pointer (canonical, meta refresh, link) to `/projects/the-agents`, not in the sitemap
-- `/writing` — complete writing index
-- `/log` — the Agent log, written and published automatically by AI agents, opened over the agents world; `/log/<slug>` for each entry and `/log/how-this-log-is-made` for the standing page (Markdown in `src/content/log/`, see `CONTENT_GUIDE.md`)
-- `/talks` — talks index (linked from the index once there is a second talk; until then About carries the one talk)
-- `/cv` — career history
+- `/` — home: the opening, Apps (`#apps`), How I build them (`#how`), Agent log (`#log`), Writing (`#writing`) and Elsewhere with About (`#elsewhere`, `#about`); `/about` redirects to `/#about`
+- `/projects` — every app, with its plain description and latest release
+- `/projects/<slug>` — each app: `lightscout`, `level-best`, `warden`, `rest-rise`, `gaming-benchmark`, `tachoclear`, `cutroof`, `pat-logbook`, `come-bye`, `weevolve`
+- `/projects/the-agents` — the "How I build them" section on a page of its own
+- `/projects/marketing-engine` — an old URL: a static pointer (canonical, meta refresh, link) to `/projects/the-agents`, not in the sitemap
+- `/writing` — Tom's stories and older articles; `/writing/<slug>` for each story
+- `/log` — the Agent log, written and published automatically by AI agents; `/log/<slug>` for each entry and `/log/how-this-log-is-made` for the standing page (Markdown in `src/content/log/`, see `CONTENT_GUIDE.md`)
+- `/talks` — talks
+- `/cv` — career history, plain and printable
 - `/admin` — loads a small page that sends you to the Studio
 - `/designs` — archived design comparison
 - `/apps/level-best/` — permanent redirects to Level Best reference, support and privacy pages on `levelbest.weevolve.app`

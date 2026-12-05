@@ -102,8 +102,6 @@ export interface SiteContent {
   x: XNotes | null;
   /** The Agent log, from Markdown in src/content/log/ (never Sanity). A malformed entry fails the build. */
   log: Log;
-  writingTitle: string;
-  talksTitle: string;
   about: { title: string; body: string };
 }
 
@@ -128,8 +126,6 @@ export async function loadContent(): Promise<SiteContent> {
     agents,
     x,
     log,
-    writingTitle: section("writing")?.title ?? content.collections.writing.title,
-    talksTitle: section("talks")?.title ?? content.collections.talks.title,
     about: { title: section("about")?.title ?? "About", body: section("about")?.body ?? "" },
   };
 }

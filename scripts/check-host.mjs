@@ -46,7 +46,7 @@ for (const from of new Set(redirects)) {
 const assets = (await readdir("dist/assets")).filter((f) => f.endsWith(".js")).slice(0, 2).map((f) => `/assets/${f}`);
 for (const p of [
   ...assets, "/sw.js", "/registerSW.js", "/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico", "/favicon.png",
-  "/404.html", "/stage/stage.js", "/apps/come-bye/press/come-bye-press-kit.zip", "/apps/come-bye/press/come-bye-icon-256.png",
+  "/404.html", "/stage/fonts/bricolage-grotesque-latin-opsz-normal.woff2", "/apps/come-bye/press/come-bye-press-kit.zip", "/apps/come-bye/press/come-bye-icon-256.png",
   "/Screenshot%2001.png", "/Screenshot 07.png",
   "/no-such-page", "/no-such-page/", "/projects/no-such-project", "/writing/no-such-story/", "/assets/no-such.js",
   "/no-such.html", "/designs/no-such-study", "/cv/extra", "/apps/come-bye", "/apps/come-bye/",
