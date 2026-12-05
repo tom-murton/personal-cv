@@ -47,16 +47,32 @@ for (const url of urls) {
   }
 }
 
-// The page count is exact. The fixed pages are every page that is not an Agent log entry: home, projects,
-// the eleven project pages, writing, the six stories, talks, the CV and /log. Change FIXED_PAGES only when
-// one of those changes (a new world or a new Sanity story). Log entries are counted from their source files,
-// so the weekly job that adds an entry never edits this test.
-const FIXED_PAGES = 23;
+// The page count is exact. The fixed pages are every page that is not an Agent log entry: home, /projects,
+// the eleven project pages (/projects/the-agents is the "How I build them" page), writing, the six stories,
+// talks, the CV and /log (23, all in the sitemap), plus the moved-page pointer at /projects/marketing-engine
+// (not in the sitemap): 24. Change FIXED_PAGES only when
+// one of those changes (a new world, a new Sanity story or a new alias). Log entries are counted from their
+// source files, so the weekly job that adds an entry never edits this test.
+const FIXED_PAGES = 24;
+// Moved-page pointers: one per older slug in a world's `aliases` (src/content/worlds.ts).
+const { worlds } = await tsImport("../src/content/worlds.ts", import.meta.url);
+const pointers = worlds.flatMap((w) => (w.aliases ?? []).map((old) => ({ from: `/projects/${old}`, to: `/projects/${w.slug}` })));
+for (const { from, to } of pointers) {
+  const html = await readFile(join(dist, fileFor(from)), "utf8").catch(() => null);
+  if (html === null) { fail(`${from}: the moved-page pointer is missing`); continue; }
+  if (!html.includes(`<link rel="canonical" href="${origin}${to}">`)) fail(`${from}: its canonical should be ${origin}${to}`);
+  if (!html.includes(`<meta http-equiv="refresh" content="0; url=${to}">`)) fail(`${from}: no immediate meta refresh to ${to}`);
+  if (!html.includes(`href="${to}"`)) fail(`${from}: no plain link to ${to}`);
+  if (!/<meta name="robots" content="noindex/.test(html)) fail(`${from}: the pointer should be noindex`);
+  if (/<script/i.test(html)) fail(`${from}: the pointer should need no script`);
+  if (urls.includes(`${origin}${from}`)) fail(`${from}: a moved page should not be in the sitemap`);
+}
 const logFiles = (await readdir(join(process.cwd(), "src/content/log")).catch(() => [])).filter((f) => f.endsWith(".md"));
 const entryFiles = logFiles.filter((f) => !f.startsWith("_"));
 const standing = logFiles.includes("_how-this-log-is-made.md") ? 1 : 0;
 const expected = FIXED_PAGES + entryFiles.length + standing;
-if (urls.length !== expected) fail(`sitemap lists ${urls.length} pages; expected ${expected} (${FIXED_PAGES} fixed + ${entryFiles.length} log entries + ${standing} standing page)`);
+const rendered = urls.length + pointers.length;
+if (rendered !== expected) fail(`${urls.length} sitemap pages + ${pointers.length} moved-page pointers = ${rendered}; expected ${expected} (${FIXED_PAGES} fixed + ${entryFiles.length} log entries + ${standing} standing page)`);
 
 // Every log entry: in the sitemap, its own page carries the colophon inside its own article, and no page of the log holds an email address.
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
@@ -72,7 +88,7 @@ for (const file of entryFiles) {
   logPaths.push(path);
   if (!urls.includes(`${origin}${path}`)) fail(`${path}: not in the sitemap`);
   const html = await readFile(join(dist, fileFor(path)), "utf8").catch(() => "");
-  const article = html.match(new RegExp(`<article class="sheet article log-entry[^"]*" id="log-${slug}"[\\s\\S]*?</article>`))?.[0] ?? "";
+  const article = html.match(new RegExp(`<article class="[^"]*\\blog-entry\\b[^"]*" id="log-${slug}"[\\s\\S]*?</article>`))?.[0] ?? "";
   if (!article) fail(`${path}: no entry article`);
   else if (!/Agent log · automated\. Written by .+ from Tom's build records; reviewed by .+\. Published \d{1,2} [A-Z][a-z]+ \d{4}; sources checked \d{1,2} [A-Z][a-z]+ \d{4}\. Tom sets the rules and can pull any entry, but did not write this one\./.test(article)) fail(`${path}: the colophon is missing from its article`);
   if (!/<meta name="author" content="[^"]*\(automated\)">/.test(html)) fail(`${path}: author metadata does not name the agent`);
@@ -84,9 +100,79 @@ for (const path of logPaths) {
 }
 const llms = await readFile(join(dist, "llms.txt"), "utf8").catch(() => "");
 for (const path of logPaths) if (!llms.includes(`${origin}${path}`)) fail(`llms.txt does not list ${path}`);
+for (const { from } of pointers) if (llms.includes(`${origin}${from})`)) fail(`llms.txt lists the moved page ${from}`);
+
+// Row 06 is "The agents": no page may show "Marketing Engine" as a row's name, a world's title or a page title,
+// and llms.txt may not list a project under it. (A story's own label and body may still mention it.)
+const OLD_TITLE = [/class="nm">Marketing Engine</, /<h1[^>]*>Marketing Engine<\/h1>/, /<title>Marketing Engine/, /data-world="marketing-engine"/];
+for (const path of [...urls.map((u) => new URL(u).pathname), ...pointers.map((p) => p.from)]) {
+  const html = await readFile(join(dist, fileFor(path)), "utf8").catch(() => "");
+  for (const re of OLD_TITLE) if (re.test(html)) fail(`${path}: shows "Marketing Engine" as a row or page title (${re})`);
+}
+if (/^- \[Marketing Engine\]/m.test(llms)) fail("llms.txt lists a project called Marketing Engine");
+
+// Generated files are public: none may hold an email address, and x.json holds only the generator's keys.
+const generatedDir = join(process.cwd(), "src/content/generated");
+for (const file of (await readdir(generatedDir).catch(() => [])).filter((f) => f.endsWith(".json"))) {
+  const text = await readFile(join(generatedDir, file), "utf8");
+  const m = EMAIL.exec(text);
+  if (m) fail(`src/content/generated/${file}: contains an email address (${m[0]})`);
+}
+const xRaw = await readFile(join(generatedDir, "x.json"), "utf8").catch(() => null);
+if (xRaw !== null) {
+  let x = null;
+  try { x = JSON.parse(xRaw); } catch { fail("x.json is not JSON"); }
+  if (x) {
+    const extra = Object.keys(x).filter((k) => !["generated", "handle", "posts"].includes(k));
+    if (extra.length) fail(`x.json has keys the generator never writes: ${extra.join(", ")}`);
+    for (const [i, post] of (Array.isArray(x.posts) ? x.posts : []).entries()) {
+      const keys = Object.keys(post ?? {}).sort().join();
+      if (keys !== "date,text,url") fail(`x.json post ${i + 1} has keys ${keys || "(none)"}; only date, text and url are allowed`);
+    }
+    if (!Array.isArray(x.posts)) fail("x.json has no posts list");
+    if (typeof x.generated !== "string" || Number.isNaN(Date.parse(x.generated)) || new Date(x.generated).toISOString() !== x.generated) fail("x.json's generated is not an ISO timestamp");
+    // The block is on home, beside About: each post's link, the profile and the disclosure, always together.
+    const home = await readFile(join(dist, "index.html"), "utf8").catch(() => "");
+    if (Array.isArray(x.posts) && x.posts.length) {
+      for (const post of x.posts) if (!home.includes(`href="${post.url}"`)) fail(`About does not link the X post ${post.url}`);
+      if (!home.includes("These posts are drafted by Tom's agents in his voice and go out under his standing approval.")) fail("About's X block is missing its disclosure");
+      if (/platform\.twitter\.com|widgets\.js/.test(home)) fail("About loads an X script or embed");
+    }
+  }
+}
+
+// The December 2026 redesign. Every public page: no em dash in its title or description, no trace of the
+// retired stage, every image with an alt and its size, no email address anywhere in the page.
+const allPaths = [...urls.map((u) => new URL(u).pathname), ...pointers.map((p) => p.from), "/404"];
+for (const path of allPaths) {
+  const file = path === "/404" ? "404.html" : fileFor(path);
+  const html = await readFile(join(dist, file), "utf8").catch(() => null);
+  if (html === null) { fail(`${path}: missing (dist/${file})`); continue; }
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "";
+  const description = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "";
+  // A story's description is Tom's own text from Sanity, quoted as written; every other description is the site's.
+  if (/\u2014/.test(title) || (!path.startsWith("/writing/") && /\u2014/.test(description))) fail(`${path}: em dash in the title or meta description`);
+  if (/stage\.js|stage-data|refresh\.js|data-sheet=|data-world=/.test(html)) fail(`${path}: still references the retired stage`);
+  if (/Archivo/i.test(html)) fail(`${path}: uses Archivo`);
+  for (const [img] of html.matchAll(/<img\b[^>]*>/g)) {
+    if (!/\balt="/.test(img)) fail(`${path}: an image has no alt (${img.slice(0, 80)})`);
+    if (!/\bwidth="\d+"/.test(img) || !/\bheight="\d+"/.test(img)) fail(`${path}: an image has no width and height (${img.slice(0, 80)})`);
+  }
+  const m = EMAIL.exec(html) ?? EMAIL.exec(visibleText(html));
+  if (m) fail(`${path}: contains an email address (${m[0]})`);
+}
+
+// Home: none of the wording Tom rejected in the design mock, and the anchors other URLs rely on
+// (/about redirects to /#about in vercel.json; the nav and /projects/the-agents point at #apps and #how).
+const homeHtml = await readFile(join(dist, "index.html"), "utf8").catch(() => "");
+const homeText = visibleText(homeHtml);
+const REJECTED = ["One person", "Ten apps.", "Many hands", "I decide. Many hands build", "In their own words", "In my own words", "The working apps", "No dice. No ads", "Every death is your fault", "instincts honest", "the machine", "How it's made", "Field notes", "keep those instincts"];
+for (const phrase of REJECTED) if (homeText.toLowerCase().includes(phrase.toLowerCase())) fail(`home: contains the rejected wording "${phrase}"`);
+for (const id of ["about", "apps", "how", "log", "writing"]) if (!homeHtml.includes(`id="${id}"`)) fail(`home: no #${id} anchor`);
+if (/\u2014/.test(llms.split("## Writing")[0])) fail("llms.txt: em dash in the site's own introduction");
 
 if (problems.length) {
   console.error(`verify-site: ${problems.length} problem(s)\n- ${problems.join("\n- ")}`);
   process.exit(1);
 }
-console.log(`verify-site: ${urls.length} sitemap URLs (${FIXED_PAGES} fixed + ${entryFiles.length} log entries + ${standing} standing page) rendered with titles, canonicals and resolving internal links; every log entry has its colophon, and no log page holds an email address.`);
+console.log(`verify-site: ${urls.length} sitemap URLs and ${pointers.length} moved-page pointer(s) (${FIXED_PAGES} fixed + ${entryFiles.length} log entries + ${standing} standing page) rendered with titles, canonicals and resolving internal links; every log entry has its colophon, no log page or generated file holds an email address, no page titles a row "Marketing Engine", and x.json holds only its allowed keys; every page is free of em dashes in its title and description, of the retired stage and of images without alt or size, and home holds none of the rejected wording (${allPaths.length} pages checked).`);

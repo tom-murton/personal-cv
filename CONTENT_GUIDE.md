@@ -1,19 +1,22 @@
 # Site admin and content guide
 
-The public site is one stage and one index (November 2026 redesign). Its normal editing interface is a private Sanity Studio, while the alternative Codex and Claude designs remain unchanged under `/designs`.
+The public site is a long home page in chapters plus ordinary pages for each app, story and log entry (December 2026 redesign, direction C). Its normal editing interface is a private Sanity Studio, while the alternative Codex and Claude designs remain unchanged under `/designs`. Every change reaches the site at the next build: there is no client refresh.
 
 ## What the Studio still controls, and what it no longer does
 
-Still editable and used: project names, kinds, years and summaries (the index line), project links, the hero headline, accent and introduction, the homepage writing, talks and about section titles and the about text, stories and their bodies, articles, talks, the CV and collection order for writing, talks and the CV.
+Still editable and used: project names, kinds, years and summaries (each project page's line), project links, the homepage about text (shown under "About" in home's Elsewhere chapter, as written), stories and their bodies, articles, talks, the CV and collection order for writing, talks and the CV.
 
-No longer used by the public site: theme colours, type scale, density, card height, corners, grid gaps, hero backdrop, motion, homepage project rows and artwork presets. The index order, each world's colours and type, captions and links live in `src/content/worlds.ts`. A project's status and fact line come from the App Store lookup at build whenever the project has a listing, whatever the CMS says.
+No longer used by the public site: the hero headline, accent, introduction and eyebrow; the homepage writing, talks and about titles; the collection page titles and introductions for projects, writing and talks; theme colours, type scale, density, card height, corners, grid gaps, hero backdrop, motion, homepage project rows and artwork presets. The project order, links and each app's plain one-line description on home (`plain`) live in `src/content/worlds.ts`. A project's status and fact line come from the App Store lookup at build whenever the project has a listing, whatever the CMS says.
 
-Fixed in code since the December 2026 refresh, whatever the Studio says:
+Fixed in code, whatever the Studio says:
 
-- The role under the name ("Product manager") is set in `scripts/site/render.ts` (`role`), for the stage and the CV. The Studio's descriptor is not shown.
-- Home's eyebrow is generated at build: the number of those listings this build's App Store lookup returned (if the lookup fails there is no current count: home keeps the Studio's eyebrow and About omits the line), followed by "built and run with AI agents". The Studio's hero eyebrow is no longer shown on the public site, and the client refresh leaves the generated one alone.
-- Home's "Agents" line comes from `src/content/generated/agents.json` (see `AGENTS.md`), not from Sanity. The repositories it counts live in a local config file, not in this repo (see `AGENTS.md`).
-- About gains generated fact lines under Tom's text: the live count with a link to WeEvolve, and, while there is only one talk, a "Spoken" line from the talks collection. With one talk the Talks link is left out of the index and the CV bar; `/talks` still renders and stays in the sitemap. A second talk brings the link and the sheet back.
+- Home's wording is Tom's (recorded in the Marketing-tool repository, `docs/site-refresh-2026-12/tommurton/directions/c/COPY.md`) and lives in `scripts/site/render.ts`: the opening lines and paragraph, the chapter headings and lines, and the footer. Write any new line in the same plain first-person voice, without slogans or em dashes. `npm run test:site` fails if home shows the design mock's rejected slogans.
+- The role under the name ("Product manager") is set in `scripts/site/render.ts` (`role`), for every page and the CV. The Studio's descriptor is not shown.
+- Home's counts are generated at build: "ten apps and games" is the number of listings this build's App Store lookup returned (if the lookup fails, the sentence and the caption are left out rather than showing a stale count), the latest release comes from `src/content/generated/app-store.json`, the newest Agent log entry from `src/content/log/` and "I wrote" from the newest story.
+- Row 06, **The agents**, is fixed in `src/content/worlds.ts`: its name, kind, year, status, line, fact and note never come from Sanity, even though Sanity still holds the old **Marketing Engine** project. Editing or republishing that Sanity record changes nothing on the public site. Its content is home's "How I build them" section, and `/projects/the-agents` carries the same section with the story linked to it ("Trying to make AI app videos without the AI slop"). The old URL `/projects/marketing-engine` is a static pointer to `/projects/the-agents`.
+- The figure in "How I build them" comes from `src/content/generated/agents.json` (see `AGENTS.md`), not from Sanity, and is dropped once its window ended more than 14 days ago. The repositories it counts live in a local config file, not in this repo.
+- **Build notes on X** (in home's Elsewhere chapter) come from `src/content/generated/x.json`, written by `node scripts/x/generate.mjs` from a private config (see `AGENTS.md`), not from Sanity: each post's date, its first sentence and a link to it, then the profile link and the line "These posts are drafted by Tom's agents in his voice and go out under his standing approval." The block and its disclosure always appear together, and disappear together when the file is missing or empty.
+- Elsewhere shows the first talk from the talks collection; `/talks` lists them all.
 - Each project page whose fact line comes from the App Store shows "Store facts checked" with the date its own listing was last returned by a lookup; a listing a lookup did not return keeps its old facts and old date.
 
 TachoClear, CutRoof, PAT Logbook, Come Bye and WeEvolve are not yet Sanity records; their copy is in `src/content/worlds.ts` (`fallback`). Once a Sanity project with the same slug is published and added to the projects collection, Sanity's copy wins.
@@ -57,7 +60,7 @@ Dates are real days as `YYYY-MM-DD`. A ` # comment` after a value is ignored, ex
 
 **Withdraw an entry:** set `status: withdrawn` and add `withdrawn:` (the date) and `withdrawn_reason:`. The page then shows only the title, the colophon's dates and "Withdrawn on <date>: <reason>", and the entry stays in the index marked withdrawn. Its body is no longer rendered anywhere, and may be deleted from the file; it stays in Git history, because the repository is public. Never delete the file or reuse its id or slug.
 
-**Checks.** `npm run build` fails on a malformed entry, a duplicate id or slug, or a missing standing page. `npm run test:site` checks every entry page for its colophon, its place in the sitemap and `llms.txt`, and the absence of email addresses. The site's client refresh from Sanity never touches the log.
+**Checks.** `npm run build` fails on a malformed entry, a duplicate id or slug, or a missing standing page. `npm run test:site` checks every entry page for its colophon, its place in the sitemap and `llms.txt`, and the absence of email addresses. Home shows the newest published entry with its colophon and the next few by title; `/log` lists them all.
 
 ## Start the site and admin
 
@@ -110,11 +113,11 @@ The import currently prepares 31 deterministically named portfolio documents. It
 
 ### Homepage
 
-The homepage is the stage; its project order is set in `src/content/worlds.ts`, not in Sanity. In **Homepage** only the hero headline, accent and introduction (the eyebrow is generated at build), and the writing, talks and about titles and text still apply. Section order, visibility, featured items and project rows (with their row presets) no longer change the public site.
+Home's structure, order and wording are set in code (`scripts/site/render.ts`, `src/content/worlds.ts`), not in Sanity. From **Homepage** only the about text still appears (under "About" in Elsewhere). Section order, visibility, featured items, project rows, the hero fields and section titles no longer change the public site.
 
 ### Projects, writing, talks and CV
 
-Each collection has its own documents. Add, edit or archive entries there. **Collection pages** controls the introduction and the drag-and-drop order on `/projects`, `/writing`, `/talks` and `/cv`.
+Each collection has its own documents. Add, edit or archive entries there. **Collection pages** controls the drag-and-drop order of writing, talks and the CV, and the CV's eyebrow, title and introduction; the project order is set in `src/content/worlds.ts`.
 
 Project statuses use a controlled set: **Shipped**, **Live**, **Launch-staged**, **Building**,
 **Testing**, **Running** and **Internal**. Use **Launch-staged** when the build and store
@@ -134,10 +137,10 @@ Of the Studio's other appearance controls (background, surface, text, accent and
 
 ## Publishing behaviour
 
-Sanity keeps drafts until **Publish** is pressed. A published edit to the project index or the story list appears after a reload, through the client refresh from Sanity's CDN (`src/stage/refresh.js`). Story bodies, talks, the CV and any brand-new `/writing/<slug>` page appear at the next deploy. The refresh also needs the page's origin in the Sanity project's CORS origins, so it does nothing on previews and local builds. The public site is static HTML, so the Studio's Presentation view does not show unpublished draft text.
+Sanity keeps drafts until **Publish** is pressed. A published edit appears on the public site at the next build: the weekly scheduled deploy, or any push to `main`. There is no client refresh from Sanity's CDN any more (it was retired with the stage in December 2026), so previews and production show exactly what the last build rendered. The public site is static HTML, so the Studio's Presentation view does not show unpublished draft text.
 
 `npm run cms:publish:worlds` prints the changes that would bring the project records in line with
-the ten worlds of the November 2026 build; `npm run cms:publish:worlds:apply` publishes them (see `DEPLOYMENT.md`). Come Bye, added in December, is not in that script: its copy lives in `src/content/worlds.ts`.
+the ten project rows of the November 2026 build; `npm run cms:publish:worlds:apply` publishes them (see `DEPLOYMENT.md`). Come Bye, added in December, is not in that script: its copy lives in `src/content/worlds.ts`.
 
 ## Local fallback
 
@@ -170,5 +173,5 @@ npm run cms:verify:live
 npm run test:site
 ```
 
-`npm run test:site` checks the built `dist/` (see `AGENTS.md`). Then inspect `/`, `/projects`, `/writing`, `/talks` and `/cv` at desktop and mobile widths: `node scripts/preview-server.mjs 4609` serves `dist/` with the `vercel.json` rules applied.
+`npm run test:site` checks the built `dist/` (see `AGENTS.md`). Then inspect `/`, a project page, a story, `/log`, a log entry, `/writing` and `/cv` at desktop and phone widths: `node scripts/preview-server.mjs 4609` serves `dist/` with the `vercel.json` rules applied.
 `npm run lint` completes without errors; it retains six non-blocking Fast Refresh warnings in shared UI component files.

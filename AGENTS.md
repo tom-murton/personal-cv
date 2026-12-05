@@ -1,13 +1,22 @@
 # Personal site repository guide
 
-This is Tom Murton's public portfolio. The public site is static HTML rendered at build
-time (`scripts/site/`) from published Sanity content, upgraded by a small framework-free
-script into the stage: one index of projects and one stage whose worlds are each product's
-own hero loop, joined by a travelling dot. Writing, talks and the CV are supporting
-collections. React and Vite now serve only `/admin` and the archived `/designs` studies. A private Sanity Studio in `studio/` manages published content
-and appearance. The audience is prospective employers and collaborators assessing Tom
-through concrete work, outcomes and clear product judgement. Never invent experience or
-results to strengthen the story.
+This is Tom Murton's public portfolio. The public site is static HTML rendered at build time
+(`scripts/site/`) from published Sanity content and a few generated files. Since the December 2026
+redesign (direction C) it is a long home page in chapters that alternate dark and paper: a full-bleed
+LightScout photograph with the opening lines, Apps, How I build them, the Agent log, Writing and
+Elsewhere, then ordinary server-rendered pages in the same system for each project, story, log entry,
+`/writing`, `/log`, `/talks` and `/cv`. One accent (`--hand`, #4251ff) marks Tom: a solid blue dot is Tom,
+a hollow ring is an agent. Bricolage Grotesque for statements, Atkinson Hyperlegible Mono for labels and
+everything the agents write, a system serif for Tom's own writing. React and Vite serve only `/admin` and
+the archived `/designs` studies. A private Sanity Studio in `studio/` manages published content. The
+audience is prospective employers and collaborators assessing Tom through concrete work, outcomes and
+clear product judgement. Never invent experience or results to strengthen the story.
+
+Copy is in Tom's own plain voice: first person, short sentences, no slogans, no three-beat or paired
+lines, no selling, no em dashes, British English, no employer named outside the CV and no personal
+email address. The wording Tom chose is recorded in the Marketing-tool repository
+(`docs/site-refresh-2026-12/tommurton/directions/c/COPY.md`); write any new line the same way.
+`scripts/verify-site.mjs` fails if home shows any of the mock's rejected slogans.
 
 Inspect `git status` before editing. Preserve unrelated or untracked work and stage only
 files belonging to the task.
@@ -29,34 +38,69 @@ Read only the guide relevant to the task. Do not duplicate these documents in th
 - Routine project, article, talk, CV, homepage-order and appearance changes normally
   belong in Sanity. Change schemas, mapping code or fallback content only for structural,
   recovery or seed work.
-- `scripts/site/` renders every public URL (`render.ts`, `build.ts`), fetches content
-  (`content.ts`) and App Store facts (`fetch-app-store.ts`, written to
-  `src/content/generated/app-store.json`; each listing carries its own `checked` date, set only
-  when a lookup returns it). `src/content/worlds.ts` owns the index order,
-  world colours, captions and the copy for rows not yet in Sanity.
-- `src/content/generated/agents.json` holds the count behind home's "Agents" line. It is written
-  only by `node scripts/agents/generate.mjs`, run by hand or by a scheduled job on Tom's Mac and
-  then committed; the site build reads it and never runs the script. The repositories it counts are
-  local configuration, not in this public repo: a JSON file at `$AGENTS_REPOS_FILE` or
-  `~/.config/tommurton-site/agents-repos.json` (`{ "repositories": [...], "clones": [...] }`); the
-  script exits without writing if it is missing. The output may hold counts, dates and the method
-  sentence only: never a title, branch name or repository name. The build drops the line when the
-  file is missing, malformed or its window ended more than 14 days ago, and `stage.js` hides it
-  client-side by the line's `data-to` date on the same rule.
+- `scripts/site/` renders every public URL (`render.ts`, one function per page type on a shared shell;
+  `build.ts` writes the pages, the 404, the sitemap and `llms.txt`), fetches content (`content.ts`), applies
+  the content rules (`merge.js`: row order, App Store status, the agents row's fixed copy) and fetches App
+  Store facts (`fetch-app-store.ts`, written to `src/content/generated/app-store.json`; each listing carries
+  its own `checked` date, set only when a lookup returns it). `src/content/worlds.ts` (named for the
+  retired stage's "worlds") owns the project rows' order, links, App Store ids, the copy for rows not yet in
+  Sanity and each app's plain one-line description (`plain`) used on home.
+- `src/stage/` now holds only `site.css` (the one stylesheet, inlined into every page), `fonts/`
+  (Bricolage Grotesque and Atkinson Hyperlegible Mono, self-hosted) and `img/` (real app icons, screenshots,
+  key art and the LightScout photograph; the WebP files are resized copies of the originals in `public/`).
+  They are published at `/stage/fonts` and `/stage/img`. There is no client-side code beyond a few inline
+  lines per page: one drops a stale agents figure (`data-to`, the 14-day rule below), one adds `.is-drawn` to
+  the How diagram when it scrolls into view. With scripts off every page is complete and in its rest state.
+  The stage engine, its worlds, the client refresh from Sanity and the world fonts were removed in December
+  2026; `src/worlds/vendor/` (sibling sites' loops) is no longer published but is kept untouched.
+- Home's numbers are generated, never written in: "ten apps and games" is the count of listings this
+  build's App Store lookup returned (left out when the lookup fails), the latest release comes from
+  `app-store.json`, the merged-changes figure from `agents.json`, the newest log entry from
+  `src/content/log/` and "I wrote" from the newest Sanity story.
+- `src/content/generated/agents.json` holds the figure in How I build them ("127 changes merged across 8
+  repositories in the 7 days to 4 Dec 2026"; the diagram draws one ring per repository). It is written
+  only by `node scripts/agents/generate.mjs`, run by hand or by a scheduled job on Tom's Mac and then
+  committed; the site build reads it and never runs the script. The repositories it counts are local
+  configuration, not in this public repo: a JSON file at `$AGENTS_REPOS_FILE` or
+  `~/.config/tommurton-site/agents-repos.json` (`{ "repositories": [...], "clones": [...] }`); the script
+  exits without writing if it is missing. The output may hold counts, dates and the method sentence only:
+  never a title, branch name or repository name. The build drops the figure when the file is missing,
+  malformed or its window ended more than 14 days ago, and the inline script removes it client-side by its
+  `data-to` date on the same rule.
+- Row 06, **The agents** (`/projects/the-agents`), is no longer a project row: its content is home's
+  "How I build them" section, and `/projects/the-agents` is a small page carrying the same section, the
+  row's note and its story link. Its copy is `fixed` in `src/content/worlds.ts`, so `merge.js` never takes
+  its name, kind, year, status or line from Sanity, even though Sanity still holds the old
+  `marketing-engine` project. Its `aliases: ["marketing-engine"]` keep the Sanity story tagged with the old
+  slug attached to it and make the build write a static pointer page at `/projects/marketing-engine`
+  (canonical to `/projects/the-agents`, `noindex`, an immediate meta refresh and a plain link, no script;
+  not in the sitemap or `llms.txt`). The checked-in fallback (`projects.ts`, `projectArticles.ts`) and the
+  Studio schema keep the old id because they mirror Sanity.
+- `src/content/generated/x.json` holds "Build notes on X" in home's Elsewhere chapter: the three newest
+  published posts of @TomMurtonTweets as `{ generated, handle, posts: [{ date, text, url }] }`, text without
+  trailing hashtags. It is written only by `node scripts/x/generate.mjs` (`--dry-run` prints instead), run by
+  hand or on a schedule on Tom's Mac and committed. The source is private configuration, never in this repo:
+  `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json`
+  (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`); only entries with
+  `status: "published"` and a `public_url` on that account count, and nothing else from the source is
+  written. On any failure it exits non-zero and leaves the file alone. The build renders the block as plain
+  HTML (no embed, no X script) with its disclosure line, and drops it when the file is missing, empty or not
+  exactly that shape.
+- The weekly Sunday job on Tom's Mac runs only `node scripts/agents/generate.mjs`,
+  `node scripts/x/generate.mjs`, `npm run build` and `npm run test:site`. Those four must keep
+  working unchanged; content now refreshes only at build.
 - The Agent log (`/log`) is Markdown in `src/content/log/`, never Sanity: one file per entry plus the
   standing page `_how-this-log-is-made.md`. `scripts/site/log.ts` validates every entry and fails the build
   on anything malformed; `scripts/site/markdown.ts` renders the supported Markdown subset (no dependency).
   Entries are written and published automatically by AI agents under Tom's standing approval of 5 Dec
   2026; drafts and reviews stay in the private Marketing-tool repository and never enter this public
   repo, because a pushed branch or PR here is already publication. Format, frontmatter, footnotes,
-  corrections and withdrawal: `CONTENT_GUIDE.md`, "Agent log". `refresh.js` must never touch an element
-  inside `[data-log]`.
-- `src/stage/` is the browser code and stylesheet: `stage.js` (engine), `merge.js` (shared
-  content rules, also used by the build), `refresh.js` (client refresh from Sanity's CDN) and
-  `worlds/` (one module per world). Sibling sites' loops are vendored, unedited, in
-  `src/worlds/vendor/` with their sources in `SOURCES.json`; its README has the re-vendoring procedure.
-  `sitemap.xml` and `llms.txt` are generated by `scripts/site/build.ts` into `dist/`; `public/robots.txt`
-  is hand-written and served as is.
+  corrections and withdrawal: `CONTENT_GUIDE.md`, "Agent log". Log pages are set in the mono face with the
+  hollow ring; each entry's colophon is generated and never omitted, and footnotes sit in the right margin
+  at desktop width and under their block on a phone.
+- `sitemap.xml` and `llms.txt` are generated by `scripts/site/build.ts` into `dist/`; `public/robots.txt`
+  is hand-written and served as is. `/about` redirects to `/#about` (in `vercel.json`): home's Elsewhere
+  chapter carries Tom's About text under that anchor.
 - `src/App.tsx` owns the `/admin` and `/designs` routes; the old gallery components under
   `src/components/site/` are no longer rendered on public URLs.
 - `studio/schemaTypes/` and `studio/structure.ts` own the Studio schema and navigation.
@@ -99,24 +143,28 @@ configuration or deployments.
 
 ## Validation
 
-- All code changes: run `npm run lint`, then `npm run build` (which prints the page and world counts)
-  and `npm run test:site`. `test:site` first runs the unit tests for the log's Markdown and entry
-  validation (`scripts/site/log.test.ts`, via `tsx --test`), then `scripts/verify-site.mjs` checks the
-  built `dist/`: every sitemap URL has a rendered page with a title and self-referencing canonical,
-  internal links resolve, the page count is exact, every log entry is in the sitemap and `llms.txt` with
-  its colophon, and no log page holds an email address. The count is `FIXED_PAGES` (23 at the time of
-  writing: 22 pages plus `/log`; update it when a world or a Sanity story is added) plus one per entry
-  file plus the standing page, so adding a log entry never needs a test edit. `node scripts/verify-levelbest-migration.mjs` checks the `/apps/level-best/`
-  redirects.
+- All code changes: run `npm run lint`, then `npm run build` (which prints the page count) and
+  `npm run test:site`. `test:site` first runs the unit tests for the log's Markdown and entry validation and
+  the agents row (`scripts/site/log.test.ts`, `scripts/site/agents.test.ts`, via `tsx --test`), then
+  `scripts/verify-site.mjs` checks the built `dist/`: every sitemap URL has a rendered page with a title and
+  self-referencing canonical, internal links resolve, the page count is exact, every log entry is in the
+  sitemap and `llms.txt` with its colophon inside its own article, and no page or generated file holds an
+  email address. It also checks the moved-page pointer at `/projects/marketing-engine`, that no page shows
+  "Marketing Engine" as a page title, that `x.json` holds only its allowed keys and that home shows its X
+  posts with the disclosure; that no title or site-written description has an em dash, no page references
+  the retired stage, every image has an alt and a size; and that home holds none of the rejected wording
+  and keeps its `#about`, `#apps`, `#how`, `#log` and `#writing` anchors. The count is `FIXED_PAGES` (24:
+  23 pages in the sitemap plus the one moved-page pointer; update it when a project row, a Sanity story or
+  an alias is added) plus one per entry file plus the standing page, so adding a log entry never needs a
+  test edit. `node scripts/verify-levelbest-migration.mjs` checks the `/apps/level-best/` redirects.
 - Site and Studio structural changes: run `npm run build:all`.
 - CMS mapping or seed changes: run `npm run cms:verify`.
 - Run `npm run cms:verify:live` when the task affects live CMS behaviour and live access
   is appropriate.
-- For visual changes, inspect the affected routes rather than relying on compilation alone.
-  `npm run build` then `node scripts/preview-server.mjs 4609` serves `dist/` with the
-  `vercel.json` redirects, rewrites and 404 applied. Review aids: `?w=<world>&t=<seconds>`
-  freezes a world, `?sheet=writing|log|about` opens a sheet (`talks` too once there is a second talk;
-  until then it sends you to `/talks`), `?static=1` skips the CMS refresh.
+- For visual changes, inspect the affected routes rather than relying on compilation alone, at desktop
+  (1280, 1440, 1920) and phone (390) widths, with scripts off and with reduced motion.
+  `npm run build` then `node scripts/preview-server.mjs 4609` serves `dist/` with the `vercel.json`
+  redirects, rewrites and 404 applied.
 
 ## Publishing and deployment
 
