@@ -132,4 +132,16 @@ export const appStoreIds = [
   ...benchmarkGames.map((game) => game.appStoreId),
 ];
 
+/**
+ * Home's three groups of apps, in Tom's words (Marketing-tool docs/site-refresh-2026-12 COPY-2.md, 5 Dec 2026).
+ * Keys are project slugs, or a benchmark game's name in lower case. The order inside a group is not a ranking.
+ * The main apps get the large scenes on home; the other two groups are quieter. Rest + Rise was not in Tom's
+ * lists and sits in "Also going" until he says otherwise.
+ */
+export const appGroups: { key: "main" | "also" | "experiments"; label: string; line: string; apps: string[] }[] = [
+  { key: "main", label: "Main apps", line: "", apps: ["lightscout", "tachoclear", "come-bye", "level-best"] },
+  { key: "also", label: "Also going", line: "These do OK. They aren't usually my main focus, but who knows.", apps: ["pat-logbook", "cutroof", "ringbloom", "rest-rise"] },
+  { key: "experiments", label: "Experiments", line: "These worked, just not as well as I'd have liked. Gaming Benchmark was a test of whether AI models could build and ship real games. It produced some fun ones.", apps: ["brinkball", "warden", "gaming-benchmark"] },
+];
+
 export const xLink = { label: "Build notes on X", href: "https://x.com/TomMurtonTweets" };

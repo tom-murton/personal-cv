@@ -10,11 +10,6 @@
       "permanent": true
     },
     {
-      "source": "/about",
-      "destination": "/#about",
-      "permanent": true
-    },
-    {
       "source": "/work",
       "destination": "/cv",
       "permanent": true

@@ -39,7 +39,7 @@ for (const url of urls) {
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   if (canonical !== url) fail(`${pathname}: canonical ${canonical ?? "(none)"} should be ${url}`);
 
-  for (const [, href] of html.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) {
+  for (const [, href] of html.matchAll(/(?:href|src|poster)="(\/[^"#?]*)/g)) {
     if (href.startsWith("//")) continue;
     const target = href.replace(/\/$/, "");
     const ok = (target !== "" && (await exists(join(dist, target)))) || (await exists(join(dist, fileFor(href)))) || redirects.includes(href) || redirects.includes(target);
@@ -48,12 +48,12 @@ for (const url of urls) {
 }
 
 // The page count is exact. The fixed pages are every page that is not an Agent log entry: home, /projects,
-// the eleven project pages (/projects/the-agents is the "How I build them" page), writing, the six stories,
-// talks, the CV and /log (23, all in the sitemap), plus the moved-page pointer at /projects/marketing-engine
-// (not in the sitemap): 24. Change FIXED_PAGES only when
+// the eleven project pages (/projects/the-agents is the "How I build them" page), /about, writing, the six
+// stories, talks, the CV and /log (24, all in the sitemap), plus the moved-page pointer at
+// /projects/marketing-engine (not in the sitemap): 25. Change FIXED_PAGES only when
 // one of those changes (a new world, a new Sanity story or a new alias). Log entries are counted from their
 // source files, so the weekly job that adds an entry never edits this test.
-const FIXED_PAGES = 24;
+const FIXED_PAGES = 25;
 // Moved-page pointers: one per older slug in a world's `aliases` (src/content/worlds.ts).
 const { worlds } = await tsImport("../src/content/worlds.ts", import.meta.url);
 const pointers = worlds.flatMap((w) => (w.aliases ?? []).map((old) => ({ from: `/projects/${old}`, to: `/projects/${w.slug}` })));
@@ -160,15 +160,67 @@ for (const path of allPaths) {
   }
   const m = EMAIL.exec(html) ?? EMAIL.exec(visibleText(html));
   if (m) fail(`${path}: contains an email address (${m[0]})`);
+  // Films (home's Marketing section, or anywhere): a native player that loads nothing until pressed. Never autoplay or muted autoplay.
+  for (const [tag] of html.matchAll(/<video\b[^>]*>/g)) {
+    if (!/\bposter="\/[^"]+"/.test(tag)) fail(`${path}: a <video> has no poster (${tag.slice(0, 80)})`);
+    if (!/\bpreload="none"/.test(tag)) fail(`${path}: a <video> is not preload="none" (${tag.slice(0, 80)})`);
+    if (/\bautoplay\b/i.test(tag)) fail(`${path}: a <video> autoplays (${tag.slice(0, 80)})`);
+    if (!/\bcontrols\b/.test(tag) || !/\bplaysinline\b/.test(tag)) fail(`${path}: a <video> lacks controls or playsinline (${tag.slice(0, 80)})`);
+    if (!/\bwidth="\d+"/.test(tag) || !/\bheight="\d+"/.test(tag)) fail(`${path}: a <video> has no width and height (${tag.slice(0, 80)})`);
+  }
 }
 
 // Home: none of the wording Tom rejected in the design mock, and the anchors other URLs rely on
-// (/about redirects to /#about in vercel.json; the nav and /projects/the-agents point at #apps and #how).
+// (/#about lands on home's pointer to the About me page; the nav and inner pages point at #apps, #how and #marketing).
 const homeHtml = await readFile(join(dist, "index.html"), "utf8").catch(() => "");
 const homeText = visibleText(homeHtml);
 const REJECTED = ["One person", "Ten apps.", "Many hands", "I decide. Many hands build", "In their own words", "In my own words", "The working apps", "No dice. No ads", "Every death is your fault", "instincts honest", "the machine", "How it's made", "Field notes", "keep those instincts"];
 for (const phrase of REJECTED) if (homeText.toLowerCase().includes(phrase.toLowerCase())) fail(`home: contains the rejected wording "${phrase}"`);
-for (const id of ["about", "apps", "how", "log", "writing"]) if (!homeHtml.includes(`id="${id}"`)) fail(`home: no #${id} anchor`);
+for (const id of ["about", "apps", "how", "marketing", "log", "writing"]) if (!homeHtml.includes(`id="${id}"`)) fail(`home: no #${id} anchor`);
+
+// The top bar (COPY-2.md): exactly these six items, in this order, on every page; CV, talks, X and WeEvolve are not in it.
+const NAV = ["Apps", "How I build them", "Marketing", "Agent log", "Writing", "About me"];
+for (const path of [...urls.map((u) => new URL(u).pathname), "/404"]) {
+  const html = await readFile(join(dist, path === "/404" ? "404.html" : fileFor(path)), "utf8").catch(() => "");
+  const nav = html.match(/<nav class="nav" aria-label="Site">([\s\S]*?)<\/nav>/)?.[1];
+  if (nav === undefined) { fail(`${path}: no top bar`); continue; }
+  const items = [...nav.matchAll(/<a [^>]*>([^<]*)<\/a>/g)].map((x) => x[1]);
+  if (items.join("|") !== NAV.join("|")) fail(`${path}: top bar is ${items.join(", ")}; expected ${NAV.join(", ")}`);
+  if (!nav.includes('href="/about"')) fail(`${path}: the top bar's About me does not link /about`);
+}
+
+// Home's Apps section: the three group labels, each holding exactly its apps (src/content/worlds.ts appGroups),
+// the main apps as large scenes and no app in two groups.
+const { appGroups, benchmarkGames } = await tsImport("../src/content/worlds.ts", import.meta.url);
+const appsHtml = homeHtml.match(/<section class="dark" id="apps"[\s\S]*?<\/section>\s*<section class="light chapter" id="how"/)?.[0] ?? "";
+if (!appsHtml) fail("home: no Apps section before How I build them");
+const groupHtml = (key) => appsHtml.split(/data-group="/).find((part) => part.startsWith(`${key}"`)) ?? "";
+const marker = (key) => {
+  const game = benchmarkGames.find((g) => g.name.toLowerCase() === key);
+  return game ? `>${game.name} ↗<` : `href="/projects/${key}"`;
+};
+for (const g of appGroups) {
+  const part = groupHtml(g.key);
+  if (!part) { fail(`home: no "${g.label}" group`); continue; }
+  if (!part.includes(`>${g.label}</h3>`)) fail(`home: the ${g.key} group is not labelled "${g.label}"`);
+  if (g.line && !visibleText(part).includes(g.line)) fail(`home: the "${g.label}" group is missing its line`);
+  for (const key of g.apps) {
+    if (!part.includes(marker(key))) fail(`home: ${key} is not in the "${g.label}" group`);
+    if (g.key === "main" && !part.includes(`id="sc-${key}"`)) fail(`home: main app ${key} has no large scene`);
+    for (const other of appGroups.filter((o) => o.key !== g.key)) if (groupHtml(other.key).includes(marker(key))) fail(`home: ${key} also shows in "${other.label}"`);
+  }
+}
+for (const needle of ['href="https://weevolve.app/"', "Where the apps live. weevolve.app", "where I post about building them"]) if (!appsHtml.includes(needle)) fail(`home: the Apps section is missing the WeEvolve and X row (${needle})`);
+
+// About me: a real page (no longer a redirect) with the About text's section, a link to the full CV and the talks.
+const aboutHtml = await readFile(join(dist, "about/index.html"), "utf8").catch(() => "");
+if (!urls.includes(`${origin}/about`)) fail("/about: not in the sitemap");
+if (!aboutHtml.includes('href="/cv"')) fail("/about: no link to the full CV");
+if (!aboutHtml.includes('id="talks"')) fail("/about: no talks");
+if (!homeHtml.includes('<section class="dark chapter about-ch" id="about"') || !homeHtml.includes('href="/about"')) fail("home: #about is not a pointer to /about");
+const vercel = JSON.parse(await readFile(join(process.cwd(), "vercel.json"), "utf8"));
+if ((vercel.redirects ?? []).some((r) => r.source === "/about")) fail("vercel.json still redirects /about, so the About me page is unreachable");
+if (!llms.includes(`${origin}/about`)) fail("llms.txt does not list /about");
 if (/\u2014/.test(llms.split("## Writing")[0])) fail("llms.txt: em dash in the site's own introduction");
 
 if (problems.length) {

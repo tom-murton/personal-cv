@@ -8,7 +8,8 @@
  * page comes from a generated file or the content loaders, never from this file.
  */
 import type { ArticleBlock, Experience, WritingItem } from "../../src/content/types";
-import { benchmarkGames, worlds, xLink, type WorldRecord } from "../../src/content/worlds";
+import { appGroups, benchmarkGames, worlds, type WorldRecord } from "../../src/content/worlds";
+import { films, type Film } from "../../src/content/films";
 import { isoDate, shortDate, worldFor } from "./merge.js";
 import { capitalCount, countWord, type SiteContent } from "./content";
 import { FORMATS, STANDING_SLUG, longDate, newestPublished, type LogEntry } from "./log";
@@ -79,7 +80,7 @@ function monthYear(value: string) {
 }
 
 /* ---------- the page shell ---------- */
-export interface PageMeta { path: string; title: string; description: string; robots?: string; home?: boolean; jsonLd?: object[]; author?: string; ogType?: "article" | "website"; theme?: string }
+export interface PageMeta { path: string; title: string; description: string; robots?: string; home?: boolean; jsonLd?: object[]; author?: string; ogType?: "article" | "website" | "profile"; theme?: string }
 
 function head(meta: PageMeta, css: string) {
   const canonical = new URL(meta.path, origin).toString();
@@ -123,17 +124,17 @@ ${(meta.jsonLd ?? []).map((ld) => `<script type="application/ld+json">${JSON.str
  */
 const tail = `<script>(function(){var d=document,day=864e5,today=Date.parse(new Date().toISOString().slice(0,10));d.querySelectorAll('[data-to]').forEach(function(e){var t=Date.parse(e.getAttribute('data-to'));if(t&&(today-t)/day>14)e.remove()});var g=[].slice.call(d.querySelectorAll('.diagram'));if(!g.length)return;if(!('IntersectionObserver' in window)){g.forEach(function(x){x.classList.add('is-drawn')});return}var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('is-drawn');o.unobserve(e.target)}})},{threshold:.3});g.forEach(function(x){o.observe(x)})})()</script>`;
 
-type NavKey = "apps" | "how" | "log" | "writing" | "cv" | "";
+type NavKey = "apps" | "how" | "marketing" | "log" | "writing" | "about" | "";
+/** The top bar (COPY-2.md): six items. CV and talks live under About me; X and WeEvolve sit with the apps. */
 function navLinks(home: boolean, current: NavKey) {
   const cur = (k: NavKey) => (k === current ? ' aria-current="page"' : "");
   return [
     `<a href="${home ? "#apps" : "/#apps"}"${cur("apps")}>Apps</a>`,
     `<a href="${home ? "#how" : "/#how"}"${cur("how")}>How I build them</a>`,
+    `<a href="${home ? "#marketing" : "/#marketing"}"${cur("marketing")}>Marketing</a>`,
     `<a href="${home ? "#log" : "/log"}"${cur("log")}>Agent log</a>`,
     `<a href="${home ? "#writing" : "/writing"}"${cur("writing")}>Writing</a>`,
-    `<a href="/cv"${cur("cv")}>CV ↗</a>`,
-    `<a href="${xLink.href}">X ↗</a>`,
-    `<a href="https://weevolve.app/">WeEvolve ↗</a>`,
+    `<a href="/about"${cur("about")}>About me</a>`,
   ];
 }
 function bar(opts: { home?: boolean; current?: NavKey } = {}) {
@@ -180,23 +181,33 @@ interface AppItem {
   version?: string; versionDate?: string; row?: Row; world?: WorldRecord;
 }
 
-/** The apps home names, in Tom's order (COPY.md), with live store facts where the lookup has them. */
+/** Any app home names, by its group key (a project slug, or a benchmark game's name in lower case), with live store facts where the lookup has them. */
+function appItem(c: SiteContent, key: string): AppItem | null {
+  const g = benchmarkGames.find((x) => x.name.toLowerCase() === key);
+  if (g) {
+    const listing = c.store[g.appStoreId];
+    if (!listing) return null;
+    return { key, name: g.name, href: listing.url, icon: g.icon, alt: `${g.name} app icon`, plain: g.plain, kind: "iOS game", version: listing.version, versionDate: listing.versionDate };
+  }
+  const row = c.merged.rows.find((r) => r.slug === key), world = worlds.find((w) => w.slug === key);
+  if (!row || !world) return null;
+  const listing = world.appStoreId ? c.store[world.appStoreId] : undefined;
+  // Gaming Benchmark's icon is Ringbloom's, and Ringbloom sits in another group, so the benchmark gets a typographic mark.
+  const icon = key === "gaming-benchmark" ? undefined : world.still?.src;
+  return { key, name: row.name, href: `/projects/${key}`, icon, alt: world.still?.alt ?? "", plain: world.plain ?? row.line, kind: row.kind, version: listing?.version, versionDate: listing?.versionDate, row, world };
+}
+
+/** The three groups (src/content/worlds.ts `appGroups`), each with the apps this build can show. */
+function groupedApps(c: SiteContent) {
+  return appGroups.map((g) => ({ ...g, items: g.apps.map((k) => appItem(c, k)).filter((x): x is AppItem => Boolean(x)) }));
+}
+
+/** The ten apps and games on the App Store, main apps first: the icon row and each project page's "Other apps". */
 function appItems(c: SiteContent): AppItem[] {
-  const fromRow = (slug: string): AppItem | null => {
-    const row = c.merged.rows.find((r) => r.slug === slug), world = worlds.find((w) => w.slug === slug);
-    if (!row || !world) return null;
-    const listing = world.appStoreId ? c.store[world.appStoreId] : undefined;
-    return { key: slug, name: row.name, href: `/projects/${slug}`, icon: world.still?.src, alt: world.still?.alt ?? "", plain: world.plain ?? row.line, kind: row.kind, version: listing?.version, versionDate: listing?.versionDate, row, world };
-  };
-  const fromGame = (name: string): AppItem | null => {
-    const g = benchmarkGames.find((x) => x.name === name);
-    const listing = g && c.store[g.appStoreId];
-    if (!g || !listing) return null;
-    return { key: name.toLowerCase(), name, href: listing.url, icon: g.icon, alt: `${name} app icon`, plain: g.plain, kind: "iOS game", version: listing.version, versionDate: listing.versionDate };
-  };
-  return [fromRow("lightscout"), fromRow("come-bye"), fromRow("warden"), fromGame("Ringbloom"), fromGame("Brinkball"), fromRow("level-best"), fromRow("rest-rise"), fromRow("cutroof"), fromRow("pat-logbook"), fromRow("tachoclear")].filter((x): x is AppItem => Boolean(x));
+  return groupedApps(c).flatMap((g) => g.items).filter((a) => a.key !== "gaming-benchmark");
 }
 const released = (a: AppItem) => (a.version ? `${a.version} · ${shortDate(a.versionDate)}` : "");
+const isMain = (a: AppItem) => appGroups[0].apps.includes(a.key);
 
 /** "Ten", from the listings this build's App Store lookup returned; "" when the lookup failed. */
 function liveWord(c: SiteContent) { return c.liveCount > 0 ? capitalCount(c.liveCount) : ""; }
@@ -228,6 +239,11 @@ function opening(c: SiteContent) {
     e ? `<li><p class="k mono">${mkA}Agent log</p><a href="/log/${esc(e.slug)}"><span>${esc(e.id)}</span> ${esc(e.title)}</a></li>` : "",
     wrote ? `<li><p class="k mono">${mkT}I wrote</p><a href="/writing/${esc(wrote.slug)}">${esc(wrote.title)}</a></li>` : "",
   ].filter(Boolean);
+  // The four main apps first and larger, then the rest smaller (COPY-2.md).
+  const icon = (a: AppItem, i: number) => {
+    const size = isMain(a) ? 72 : 48;
+    return `<li${isMain(a) ? ' class="main"' : ""}><a href="${esc(a.href)}" style="--i:${i}"><img src="${esc(a.icon)}" width="${size}" height="${size}" alt="${esc(a.name)}"></a></li>`;
+  };
   return `<section class="open" id="top" aria-labelledby="hello">
   ${bar({ home: true })}
   <figure class="shot">
@@ -237,7 +253,7 @@ function opening(c: SiteContent) {
   <div class="open-body" id="main">
     <h1 class="hello" id="hello"><span class="l">Tom Murton<span class="dot" aria-hidden="true"></span><span class="vh">.</span></span> <span class="l">Product manager.</span> <span class="l l3">Builds apps for fun<span class="ring" aria-hidden="true"></span><span class="vh">.</span></span></h1>
     <p class="intro">${esc(openingParagraph(c))}</p>
-    ${apps.length ? `<ul class="icons" aria-label="The apps">${apps.map((a, i) => `<li><a href="${esc(a.href)}" style="--i:${i}"><img src="${esc(a.icon)}" width="56" height="56" alt="${esc(a.name)}"></a></li>`).join("")}</ul>` : ""}
+    ${apps.length ? `<ul class="icons" aria-label="The apps">${apps.map(icon).join("")}</ul>` : ""}
     ${n ? `<p class="iconcap mono">${esc(n)} apps and games on the App Store</p>` : ""}
   </div>
   ${items.length ? `<div class="strip"><ul>${items.join("")}</ul></div>` : ""}
@@ -245,63 +261,53 @@ function opening(c: SiteContent) {
 }
 
 /* ---------- 2 · apps ---------- */
+const APPS_SAY = "It started with LightScout. As I made a few more they ended up under one umbrella, WeEvolve. These four are the ones I spend most of my time on.";
+
+const markOf = (a: AppItem, size: number) => (a.icon ? `<img src="${esc(a.icon)}" width="${size}" height="${size}" alt="" loading="lazy">` : `<span class="wev" aria-hidden="true">${a.key === "gaming-benchmark" ? "GB" : "WE"}</span>`);
+
 function appRow(a: AppItem) {
-  const mark = a.icon ? `<img src="${esc(a.icon)}" width="64" height="64" alt="" loading="lazy">` : `<span class="wev" aria-hidden="true">WE</span>`;
   const meta = a.version ? `<b>${esc(released(a))}</b><br>${esc(a.kind)}` : esc(a.kind);
-  return `<li><a class="app-row" href="${esc(a.href)}">${mark}<span class="n">${esc(a.name)}</span><span class="d">${esc(a.plain)}</span><span class="m mono">${meta}</span></a></li>`;
+  const external = /^https?:/.test(a.href) && !a.name.endsWith("↗") ? " ↗" : "";
+  return `<li><a class="app-row" href="${esc(a.href)}">${markOf(a, 64)}<span class="n">${esc(a.name)}${external}</span><span class="d">${esc(a.plain)}</span><span class="m mono">${meta}</span></a></li>`;
+}
+/** One app in a quieter group: icon, name, its plain line and its latest release. */
+function appCard(a: AppItem) {
+  const external = /^https?:/.test(a.href) ? " ↗" : "";
+  return `<li><a class="app-card" href="${esc(a.href)}">${markOf(a, 56)}<span class="n">${esc(a.name)}${external}</span><span class="d">${esc(a.plain)}</span><span class="m mono">${a.version ? `<b>${esc(released(a))}</b><br>` : ""}${esc(a.kind)}</span></a></li>`;
 }
 function weevolveItem(c: SiteContent): AppItem | null {
   const row = c.merged.rows.find((r) => r.slug === "weevolve"), w = worlds.find((x) => x.slug === "weevolve");
   return row && w ? { key: "weevolve", name: `${row.name} ↗`, href: w.site?.href ?? "/projects/weevolve", alt: "", plain: `${w.plain ?? row.line} weevolve.app`, kind: row.kind } : null;
 }
-function benchmarkLine(c: SiteContent) {
-  const row = c.merged.rows.find((r) => r.slug === "gaming-benchmark"), w = worlds.find((x) => x.slug === "gaming-benchmark");
-  if (!row || !w) return "";
-  const games = benchmarkGames.filter((g) => c.store[g.appStoreId]).map((g) => g.name);
-  return `<p class="roll-foot"><a href="/projects/gaming-benchmark">${esc(row.name)}</a>: ${esc(w.plain ?? row.line)}${games.length === 2 ? ` ${esc(games.join(" and "))} came from it.` : ""}</p>`;
+
+/** A main app's scene from two real screenshots, on its own band. `flip` puts the phones on the left. */
+function duoScene(a: AppItem, shots: { src: string; alt: string }[], opts: { cls: string; flip?: boolean }) {
+  return `<section class="scene duo ${opts.cls}${opts.flip ? " flip" : ""}" aria-labelledby="sc-${esc(a.key)}">
+    <div class="wrap duo-in">
+      <div class="dt">
+        <img class="app-ic" src="${esc(a.icon)}" width="72" height="72" alt="" loading="lazy">
+        <h3 id="sc-${esc(a.key)}"><a href="${esc(a.href)}">${esc(a.name)}</a></h3>
+        <p class="line">${esc(a.plain)}</p>
+        <span class="meta mono">${esc(a.kind)}${a.version ? ` · <b>${esc(released(a))}</b>` : ""}</span>
+        <a class="go" href="${esc(a.href)}">More about ${esc(a.name)}</a>
+      </div>
+      <div class="duo-phones">
+        ${shots.map((s) => `<img src="${esc(s.src)}" width="700" height="1521" alt="${esc(s.alt)}" loading="lazy">`).join("\n        ")}
+      </div>
+    </div>
+  </section>`;
 }
 
-function scenes(c: SiteContent, apps: AppItem[]) {
-  const get = (k: string) => apps.find((a) => a.key === k);
+/** The four main apps, each a large scene with its real images. */
+function mainScenes(c: SiteContent, apps: AppItem[]) {
   const meta = (a: AppItem) => `<span class="meta mono">${esc(a.kind)}${a.version ? ` · <b>${esc(released(a))}</b>` : ""}</span>`;
-  const out: string[] = [];
-  const cb = get("come-bye");
-  if (cb) out.push(`<section class="scene" aria-labelledby="sc-cb">
-    <picture><source type="image/webp" srcset="/stage/img/shots/come-bye-key-art-1280.webp 1280w, /stage/img/shots/come-bye-key-art-1920.webp 1920w" sizes="100vw"><img class="cb-art" src="/stage/img/shots/come-bye-key-art.jpg" width="1280" height="720" alt="Come Bye key art: a snowy Lakeland farmhouse, a sheepdog and a flock" loading="lazy"></picture>
-    <div class="wrap cb-strip">
-      <div><h3 class="vh" id="sc-cb">${esc(cb.name)}</h3><p><b><a href="${esc(cb.href)}">${esc(cb.name)}</a>:</b> ${esc(cb.plain)}</p></div>
-      ${meta(cb)}
-    </div>
-    <div class="wrap cb-shots" aria-hidden="true">
-      <img src="/stage/img/shots/come-bye-1-draw-the-line.jpg" width="720" height="1280" alt="" loading="lazy">
-      <img src="/stage/img/shots/come-bye-2-penned.jpg" width="720" height="1280" alt="" loading="lazy">
-      <img src="/stage/img/shots/come-bye-3-the-season-turns.jpg" width="720" height="1280" alt="" loading="lazy">
-    </div>
-  </section>`);
-  const wd = get("warden"), rb = get("ringbloom");
-  if (wd) out.push(`<section class="scene wrap games" aria-labelledby="sc-wd">
-    <figure class="warden-art"><img src="/stage/img/shots/warden-social.webp" width="600" height="1300" alt="Warden: a chamber floor with every enemy move shown before it happens" loading="lazy"></figure>
-    <div class="wtext">
-      <h3 id="sc-wd"><a href="${esc(wd.href)}">${esc(wd.name)}</a></h3>
-      <p class="line">${esc(wd.plain)}</p>
-      ${meta(wd)}
-      <a class="go" href="${esc(wd.href)}">More about ${esc(wd.name)}</a>
-    </div>
-    ${rb ? `<div class="rb">
-      <div class="rb-phones">
-        <img src="/stage/img/shots/ringbloom-chain-660.webp" width="660" height="1434" alt="Ringbloom: a chain of blooms" loading="lazy">
-        <img src="/stage/img/shots/ringbloom-rotate-660.webp" width="660" height="1434" alt="Ringbloom: turning the rings to line up petals" loading="lazy">
-      </div>
-      <div class="rb-cap"><h3><a href="${esc(rb.href)}">${esc(rb.name)} ↗</a></h3><p>${esc(rb.plain)}</p>${meta(rb)}</div>
-    </div>` : ""}
-  </section>`);
-  const ls = get("lightscout");
-  if (ls) {
-    const story = ls.row?.story ? c.merged.stories.find((s) => s.slug === ls.row!.story) : undefined;
-    out.push(`<section class="scene light" aria-labelledby="sc-ls">
+  const scene: Record<string, (a: AppItem) => string> = {
+    "lightscout": (ls) => {
+      const story = ls.row?.story ? c.merged.stories.find((s) => s.slug === ls.row!.story) : undefined;
+      return `<section class="scene light" aria-labelledby="sc-lightscout">
     <div class="wrap ls">
       <div class="lt">
-        <h3 id="sc-ls"><a href="${esc(ls.href)}">${esc(ls.name)}</a></h3>
+        <h3 id="sc-lightscout"><a href="${esc(ls.href)}">${esc(ls.name)}</a></h3>
         <p class="line">${esc(ls.plain)}</p>
         ${meta(ls)}
         ${story ? `<a class="cross" href="/writing/${esc(story.slug)}"><span class="k mono">${mkT}I wrote about it · ${esc(shortDate(story.date))}</span><span class="s">${esc(story.title)}</span></a>` : ""}
@@ -311,30 +317,64 @@ function scenes(c: SiteContent, apps: AppItem[]) {
         <img src="/stage/img/shots/lightscout-detail-700.webp" width="700" height="1448" alt="LightScout's detail for a spot: vantage points, points of interest and photographic notes" loading="lazy">
       </div>
     </div>
-  </section>`);
-  }
-  return out.join("\n  ");
+  </section>`;
+    },
+    "tachoclear": (a) => duoScene(a, [
+      { src: "/stage/img/shots/tachoclear-today-700.webp", alt: "TachoClear's Today screen during a shift: the latest finish, a break due in four hours and driving time left" },
+      { src: "/stage/img/shots/tachoclear-planner-700.webp", alt: "TachoClear's planner: the recommended start for the next shift and when to stop" },
+    ], { cls: "tc" }),
+    "come-bye": (cb) => `<section class="scene" aria-labelledby="sc-come-bye">
+    <picture><source type="image/webp" srcset="/stage/img/shots/come-bye-key-art-1280.webp 1280w, /stage/img/shots/come-bye-key-art-1920.webp 1920w" sizes="100vw"><img class="cb-art" src="/stage/img/shots/come-bye-key-art.jpg" width="1280" height="720" alt="Come Bye key art: a snowy Lakeland farmhouse, a sheepdog and a flock" loading="lazy"></picture>
+    <div class="wrap cb-strip">
+      <div><h3 class="vh" id="sc-come-bye">${esc(cb.name)}</h3><p><b><a href="${esc(cb.href)}">${esc(cb.name)}</a>:</b> ${esc(cb.plain)}</p></div>
+      ${meta(cb)}
+    </div>
+    <div class="wrap cb-shots" aria-hidden="true">
+      <img src="/stage/img/shots/come-bye-1-draw-the-line.jpg" width="720" height="1280" alt="" loading="lazy">
+      <img src="/stage/img/shots/come-bye-2-penned.jpg" width="720" height="1280" alt="" loading="lazy">
+      <img src="/stage/img/shots/come-bye-3-the-season-turns.jpg" width="720" height="1280" alt="" loading="lazy">
+    </div>
+  </section>`,
+    "level-best": (a) => duoScene(a, [
+      { src: "/stage/img/shots/level-best-run-700.webp", alt: "Level Best during a run: level 8, shuttle 2 of 11, 12 km/h" },
+      { src: "/stage/img/shots/level-best-result-700.webp", alt: "Level Best's result screen: a score of 2.4, a new personal best, against published police standards" },
+    ], { cls: "lb", flip: true }),
+  };
+  return apps.map((a) => scene[a.key]?.(a) ?? "").filter(Boolean).join("\n  ");
+}
+
+/** WeEvolve and X, after the groups, with the newest posts on X (moved here from Elsewhere, December 2026). */
+function homeOfApps(c: SiteContent) {
+  const we = worlds.find((x) => x.slug === "weevolve");
+  const handle = c.x?.handle ?? "TomMurtonTweets";
+  return `<div class="wrap umbrella">
+    <ul class="um-rows">
+      <li><a href="${esc(we?.site?.href ?? "https://weevolve.app/")}"><span class="w">WeEvolve ↗</span><span class="x">Where the apps live. weevolve.app</span></a></li>
+      <li><a href="https://x.com/${esc(handle)}"><span class="w">X ↗</span><span class="x">@${esc(handle)}, where I post about building them</span></a></li>
+    </ul>
+    ${xBlock(c)}
+  </div>`;
 }
 
 function appsChapter(c: SiteContent) {
-  const apps = appItems(c);
-  const n = liveWord(c);
-  const sceneKeys = ["come-bye", "warden", "ringbloom", "lightscout"];
-  const rest = apps.filter((a) => !sceneKeys.includes(a.key));
-  const we = weevolveItem(c);
+  const groups = groupedApps(c);
+  const [main, ...quiet] = groups;
   return `<section class="dark" id="apps" aria-labelledby="apps-h">
   <div class="wrap apps-head">
     <p class="chead mono"><b>01</b></p>
     <h2 class="h2" id="apps-h">Apps</h2>
-    <p class="say">${n ? `${esc(n)} so far. ` : ""}Some are tools for a job, some are games. They all live at <a href="https://weevolve.app/">WeEvolve</a>.</p>
+    <p class="say">${esc(APPS_SAY)}</p>
   </div>
-  ${scenes(c, apps)}
-  <div class="wrap roll">
-    <p class="chead mono"><b>${esc(capitalCount(rest.length))} more</b></p>
-    <ul class="roll-list">
-      ${[...rest, ...(we ? [we] : [])].map(appRow).join("\n      ")}
-    </ul>
-    ${benchmarkLine(c)}
+  <div class="group group-main" data-group="main">
+    <div class="wrap"><h3 class="glabel mono" id="g-main">${esc(main.label)}</h3></div>
+    ${mainScenes(c, main.items)}
+  </div>
+  <div class="quiet">
+    ${quiet.map((g) => `<section class="wrap group group-${g.key}" data-group="${g.key}" aria-labelledby="g-${g.key}">
+      <div class="ghead"><h3 class="glabel mono" id="g-${g.key}">${esc(g.label)}</h3>${g.line ? `<p class="gline">${esc(g.line)}</p>` : ""}</div>
+      <ul class="cards n${g.items.length}">${g.items.map(appCard).join("")}</ul>
+    </section>`).join("\n    ")}
+    ${homeOfApps(c)}
   </div>
 </section>`;
 }
@@ -399,6 +439,32 @@ function howChapter(c: SiteContent) {
 </section>`;
 }
 
+/* ---------- 3 · marketing ---------- */
+const MARKETING_SAY = "Building is a lot easier than it used to be. Marketing is much, much harder. I started with the typical AI videos. More recently I've used motion graphics with real footage and images. Now I'm making videos with code, building whole scenes in Blender. Here are a couple.";
+
+/** One film: a native player that loads nothing until pressed (no autoplay, no sound on load) and works with scripts off. */
+export function filmFigure(f: Film) {
+  return `<figure class="film${f.height > f.width ? " tall" : ""}">
+        <video controls preload="none" playsinline poster="${esc(f.poster)}" width="${f.width}" height="${f.height}" aria-label="${esc(f.label)}"><source src="${esc(f.src)}" type="video/mp4"><a href="${esc(f.src)}">${esc(f.label)}</a></video>
+        <figcaption>${esc(f.caption)}</figcaption>
+      </figure>`;
+}
+
+export function marketingChapter(list: Film[] = films) {
+  return `<section class="dark chapter mkt-ch" id="marketing" aria-labelledby="marketing-h">
+  <div class="wrap">
+    <p class="chead mono"><b>03</b></p>
+    <div class="mkt${list.length ? " has-films" : ""}">
+      <div><h2 class="h2" id="marketing-h">Marketing</h2>
+      <p class="say">${esc(MARKETING_SAY)}</p></div>
+      ${list.length ? `<div class="films n${list.length}">
+      ${list.map(filmFigure).join("\n      ")}
+      </div>` : ""}
+    </div>
+  </div>
+</section>`;
+}
+
 /* ---------- 4 · the Agent log ---------- */
 const STANDING_PATH = `/log/${STANDING_SLUG}`;
 export const logFormat = (e: LogEntry) => FORMATS[e.format];
@@ -429,7 +495,7 @@ function logChapter(c: SiteContent) {
   const rest = c.log.entries.filter((e) => e !== lead).slice(0, 4);
   return `<section class="dark chapter log-ch" id="log" aria-labelledby="log-h" data-log>
   <div class="wrap">
-    <p class="chead mono"><b>03</b></p>
+    <p class="chead mono"><b>04</b></p>
     <h2 class="log-h" id="log-h">Agent log${ring}</h2>
     <p class="log-say">${esc(LOG_SAY)}</p>
     <div class="log-grid">
@@ -455,7 +521,7 @@ function writingChapter(c: SiteContent) {
   const articles = c.merged.articles;
   return `<section class="light chapter write-ch" id="writing" aria-labelledby="writing-h">
   <div class="wrap">
-    <p class="chead mono"><b>04</b></p>
+    <p class="chead mono"><b>05</b></p>
     <h2 class="h2" id="writing-h">Writing</h2>
     <p class="write-say">${esc(WRITE_SAY)}</p>
     ${feat ? `<article class="feat" aria-labelledby="feat-h">
@@ -468,7 +534,7 @@ function writingChapter(c: SiteContent) {
 </section>`;
 }
 
-/* ---------- 6 · elsewhere, with About ---------- */
+/* ---------- 6 · about me (a pointer on home; the X block sits with the apps) ---------- */
 /** The first sentence of a post, cut at a word boundary if it is still long. A full stop inside "1.5" is not an end. */
 export function firstSentence(text: string, max = 120) {
   const first = text.split(/(?<=[.!?])\s+(?=["“‘'(]?[A-Z0-9])/)[0].trim();
@@ -494,28 +560,30 @@ function xBlock(c: SiteContent) {
     </section>`;
 }
 
-function elsewhereChapter(c: SiteContent) {
-  const talk = c.merged.talks[0];
-  const handle = c.x?.handle ?? "TomMurtonTweets";
-  const rows = [
-    talk ? `<li><a href="/talks"><span class="w">Talks</span><span class="x">${esc(talk.title)}, ${esc(talk.event)}<small>${esc(monthYear(talk.date))}</small></span><span class="ar" aria-hidden="true">→</span></a></li>` : "",
-    `<li><a href="/cv"><span class="w">CV</span><span class="x">The plain version<small>${esc(role)}</small></span><span class="ar" aria-hidden="true">→</span></a></li>`,
-    `<li><a href="https://x.com/${esc(handle)}"><span class="w">X</span><span class="x">@${esc(handle)} · build notes<small>x.com</small></span><span class="ar" aria-hidden="true">↗</span></a></li>`,
-    `<li><a href="https://weevolve.app/"><span class="w">WeEvolve</span><span class="x">Where the apps live<small>weevolve.app</small></span><span class="ar" aria-hidden="true">↗</span></a></li>`,
-  ].filter(Boolean);
-  return `<section class="dark chapter" id="elsewhere" aria-labelledby="else-h">
+/** The first sentence of Tom's About text (Sanity), for home's pointer to About me. */
+function aboutFirst(c: SiteContent) {
+  return c.about.body ? firstSentence(c.about.body, 160) : "";
+}
+
+/** Home's last chapter: a short pointer to About me (the CV side). Keeps the #about anchor that /#about links rely on. */
+function aboutPointer(c: SiteContent) {
+  const first = aboutFirst(c);
+  return `<section class="dark chapter about-ch" id="about" aria-labelledby="about-h">
   <div class="wrap">
-    <p class="chead mono"><b>05</b></p>
-    <h2 class="h2" id="else-h">Elsewhere</h2>
-    <div class="else-top">
-      ${c.about.body ? `<section class="about" id="about" aria-labelledby="about-h"><h3 class="k mono" id="about-h">${mkT}About</h3><p>${esc(c.about.body)}</p></section>` : `<span id="about"></span>`}
-      ${xBlock(c)}
-    </div>
-    <ul class="big-rows">
-      ${rows.join("\n      ")}
-    </ul>
+    <p class="chead mono"><b>06</b></p>
+    <h2 class="h2" id="about-h"><a href="/about">About me<span class="ar" aria-hidden="true"> →</span></a></h2>
+    ${first ? `<p class="say">${esc(first)}</p>` : ""}
+    <p class="links about-links"><a href="/about">About me</a><a href="/cv">CV</a><a href="/about#talks">Talks</a>${socialLinks(c).map((s) => `<a href="${esc(s.href)}">${esc(s.label)}</a>`).join("")}</p>
   </div>
 </section>`;
+}
+
+/** LinkedIn and GitHub, from the site's social links. */
+function socialLinks(c: SiteContent) {
+  const social = c.content.site.socialLinks;
+  return [social.find((s) => /linkedin/i.test(s.href)), social.find((s) => /github/i.test(s.href))]
+    .filter((s): s is NonNullable<typeof s> => Boolean(s))
+    .map((s) => ({ href: s.href, label: /linkedin/i.test(s.href) ? "LinkedIn" : "GitHub" }));
 }
 
 export function renderHome(c: SiteContent, css: string, meta: PageMeta) {
@@ -523,9 +591,67 @@ export function renderHome(c: SiteContent, css: string, meta: PageMeta) {
 <main>
 ${appsChapter(c)}
 ${howChapter(c)}
+${marketingChapter()}
 ${logChapter(c)}
 ${writingChapter(c)}
-${elsewhereChapter(c)}
+${aboutPointer(c)}
+</main>
+${footer(c)}`);
+}
+
+/* ---------- About me (/about): the CV side ---------- */
+/** "JUNE 2026 — PRESENT" -> "2026 to now"; "APRIL 2022 — DECEMBER 2023" -> "2022 to 2023". Years only, no dashes. */
+export function roleYears(period: string) {
+  const years = period.match(/\d{4}/g) ?? [];
+  const now = /present|now|current/i.test(period);
+  if (!years.length) return "";
+  const from = years[0], to = now ? "now" : years[years.length - 1];
+  return from === to ? from : `${from} to ${to}`;
+}
+
+export function renderAbout(c: SiteContent, css: string, meta: PageMeta) {
+  const roles = (c.content.collections.cv.items as Experience[]);
+  const shown = roles.slice(0, 5);
+  const talks = c.merged.talks;
+  const articles = c.merged.articles;
+  const social = socialLinks(c);
+  return page(meta, css, `${bar({ current: "about" })}
+<main id="main" class="dark about-page">
+  <div class="wrap page-head">
+    ${crumb("/", "Home")}
+    <h1 class="h1">About me${dot}</h1>
+    <p class="lede">${esc(openingParagraph(c))}</p>
+    ${c.about.body ? `<div class="about"><p>${esc(c.about.body)}</p></div>` : ""}
+  </div>
+  <section class="wrap about-sec" id="cv" aria-labelledby="cv-h">
+    <h2 class="sec-h" id="cv-h">CV</h2>
+    <div class="sec-body">
+      <ol class="cv-sum">
+        ${shown.map((r) => `<li><span class="yr mono">${esc(roleYears(r.period))}</span><span class="rt">${esc(r.title)}</span></li>`).join("\n        ")}
+      </ol>
+      <p class="links"><a href="/cv">The full CV →</a></p>
+    </div>
+  </section>
+  ${talks.length ? `<section class="wrap about-sec" id="talks" aria-labelledby="talks-h">
+    <h2 class="sec-h" id="talks-h">Talks</h2>
+    <div class="sec-body">
+      <ol class="index-list">
+        ${talks.map((t) => `<li><a href="${esc(t.href)}"><time class="mono" datetime="${esc(isoDate(t.date))}">${esc(monthYear(t.date))}</time><span class="t"><span>${esc(t.title)} ↗</span></span><span class="s">${esc(t.event)}. ${esc(t.description)}</span></a></li>`).join("\n        ")}
+      </ol>
+    </div>
+  </section>` : ""}
+  ${articles.length ? `<section class="wrap about-sec" id="older" aria-labelledby="older-h">
+    <h2 class="sec-h" id="older-h">Older writing on other sites</h2>
+    <div class="sec-body">
+      <ol class="index-list">
+        ${articles.map((a) => `<li><a href="${esc(a.href)}"><time class="mono" datetime="${esc(isoDate(a.date))}">${esc(shortDate(a.date))}</time><span class="t"><span>${esc(a.title)} ↗</span></span></a></li>`).join("\n        ")}
+      </ol>
+    </div>
+  </section>` : ""}
+  ${social.length ? `<section class="wrap about-sec last" id="elsewhere" aria-labelledby="else-h">
+    <h2 class="sec-h" id="else-h">Elsewhere</h2>
+    <div class="sec-body"><ul class="um-rows">${social.map((s) => `<li><a href="${esc(s.href)}"><span class="w">${esc(s.label)} ↗</span><span class="x">${esc(s.href.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, ""))}</span></a></li>`).join("")}</ul></div>
+  </section>` : ""}
 </main>
 ${footer(c)}`);
 }
@@ -534,21 +660,23 @@ ${footer(c)}`);
 function crumb(href: string, text: string) { return `<a class="crumb mono" href="${href}">← ${esc(text)}</a>`; }
 
 export function renderProjectsIndex(c: SiteContent, css: string, meta: PageMeta) {
-  const apps = appItems(c);
   const we = weevolveItem(c);
-  const n = liveWord(c);
   return page(meta, css, `${bar({ current: "apps" })}
 <main id="main" class="dark">
   <div class="wrap page-head">
     ${crumb("/", "Home")}
     <h1 class="h1">Apps</h1>
-    <p class="lede">${n ? `${esc(n)} so far. ` : ""}Some are tools for a job, some are games. They all live at <a href="https://weevolve.app/">WeEvolve</a>.</p>
+    <p class="lede">${esc(APPS_SAY)}</p>
   </div>
   <div class="wrap roll" style="padding-top:0">
-    <ul class="roll-list">
-      ${[...apps, ...(we ? [we] : [])].map(appRow).join("\n      ")}
-    </ul>
-    ${benchmarkLine(c)}
+    ${groupedApps(c).map((g) => `<section class="roll-group" data-group="${g.key}" aria-labelledby="pg-${g.key}">
+      <h2 class="glabel mono" id="pg-${g.key}">${esc(g.label)}</h2>
+      ${g.line ? `<p class="gline">${esc(g.line)}</p>` : ""}
+      <ul class="roll-list">
+        ${g.items.map(appRow).join("\n        ")}
+      </ul>
+    </section>`).join("\n    ")}
+    ${we ? `<ul class="roll-list roll-we">${appRow(we)}</ul>` : ""}
     <p class="roll-foot"><a href="/projects/${AGENTS_ROW}">How I build them</a></p>
   </div>
 </main>
@@ -655,10 +783,10 @@ ${footer(c)}`);
 }
 
 export function renderTalks(c: SiteContent, css: string, meta: PageMeta) {
-  return page(meta, css, `${bar()}
+  return page(meta, css, `${bar({ current: "about" })}
 <main id="main" class="dark">
   <div class="wrap page-head">
-    ${crumb("/", "Home")}
+    ${crumb("/about", "About me")}
     <h1 class="h1">Talks</h1>
   </div>
   <div class="wrap" style="padding-bottom:clamp(64px,8vw,112px)">
@@ -791,7 +919,7 @@ export function renderCv(c: SiteContent, css: string) {
       </div>
     </li>`;
   const social = c.content.site.socialLinks.filter((s) => /linkedin|github/i.test(s.href));
-  return page({ path: "/cv", title: "CV", description: cv.description }, css, `${bar({ current: "cv" })}
+  return page({ path: "/cv", title: "CV", description: cv.description }, css, `${bar({ current: "about" })}
 <main id="main" class="dark">
   <div class="wrap cv-main">
     <p class="eyebrow">${esc(cv.eyebrow)}</p>

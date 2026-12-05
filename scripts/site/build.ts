@@ -8,13 +8,14 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadContent } from "./content";
 import {
-  AGENTS_ROW, colophon, esc, logFormat, openingParagraph, origin, renderCv, renderHome, renderHowPage, renderLogEntry,
+  AGENTS_ROW, colophon, esc, logFormat, openingParagraph, origin, renderAbout, renderCv, renderHome, renderHowPage, renderLogEntry,
   renderLogIndex, renderLogStanding, renderMoved, renderNotFound, renderProject, renderProjectsIndex, renderStory,
   renderTalks, renderWriting, role, storyDescription,
 } from "./render";
 import { STANDING_SLUG, lastChanged, longDate } from "./log";
 import { isoDate } from "./merge.js";
-import { benchmarkGames, worlds } from "../../src/content/worlds";
+import { appGroups, benchmarkGames, worlds } from "../../src/content/worlds";
+import { films } from "../../src/content/films";
 
 const root = process.cwd();
 
@@ -51,6 +52,7 @@ export async function renderPublicSite(out: string): Promise<string[]> {
     if (r.slug === AGENTS_ROW) add(`/projects/${r.slug}`, renderHowPage(c, css, { path: `/projects/${r.slug}`, title: "How I build them", description: "How I build my apps: I decide what to build and check what comes back, AI agents write most of the code, and a model from another company reviews it." }, r));
     else add(`/projects/${r.slug}`, renderProject(c, css, { path: `/projects/${r.slug}`, title: r.name, description: w?.plain ?? r.line }, r));
   }
+  add("/about", renderAbout(c, css, { path: "/about", title: "About me", description: "About me: I'm a product manager and I build apps in my spare time. My CV, my talks and older writing on other sites.", ogType: "profile", jsonLd: [{ "@context": "https://schema.org", "@type": "ProfilePage", url: `${origin}/about`, mainEntity: person }] }));
   add("/writing", renderWriting(c, css, { path: "/writing", title: "Writing", description: "Things I've written myself, mostly about building my apps." }));
   add("/talks", renderTalks(c, css, { path: "/talks", title: "Talks", description: "Talks I've given, with where and when." }));
   // Every published story with a body keeps its URL, whether or not the writing collection lists it.
@@ -100,7 +102,7 @@ export async function renderPublicSite(out: string): Promise<string[]> {
   await copyAssets(out);
 
   const paths = pages.map((p) => p.path);
-  const sitemapOrder = ["/", "/projects", "/writing", ...paths.filter((p) => p.startsWith("/writing/")), "/log", ...paths.filter((p) => p.startsWith("/log/")), "/talks", "/cv", ...paths.filter((p) => p.startsWith("/projects/"))];
+  const sitemapOrder = ["/", "/about", "/projects", "/writing", ...paths.filter((p) => p.startsWith("/writing/")), "/log", ...paths.filter((p) => p.startsWith("/log/")), "/talks", "/cv", ...paths.filter((p) => p.startsWith("/projects/"))];
   const missing = paths.filter((p) => !sitemapOrder.includes(p));
   if (missing.length) throw new Error(`Pages missing from the sitemap order: ${missing.join(", ")}`);
   // <lastmod> only where a real date exists: a story's own date, a log entry's last change, and for a project
@@ -118,15 +120,27 @@ export async function renderPublicSite(out: string): Promise<string[]> {
   }
   await writeFile(join(out, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapOrder.map((p) => `  <url><loc>${origin}${p === "/" ? "/" : p}</loc>${lastmod.has(p) ? `<lastmod>${lastmod.get(p)}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
 
-  const appsRows = c.merged.rows.filter((r) => r.slug !== AGENTS_ROW);
+  // Apps in Tom's three groups (appGroups); the benchmark games have no project page, so they link to the store.
+  const appLine = (key: string) => {
+    const g = benchmarkGames.find((x) => x.name.toLowerCase() === key);
+    if (g) { const l = c.store[g.appStoreId]; return l ? `- [${g.name}](${l.url}): ${g.plain}` : ""; }
+    const r = c.merged.rows.find((x) => x.slug === key); const w = worlds.find((x) => x.slug === key);
+    return r ? `- [${r.name}](${origin}/projects/${r.slug}): ${w?.plain ?? r.line} ${r.fact}.` : "";
+  };
+  const we = c.merged.rows.find((r) => r.slug === "weevolve");
   const llms = [
     "# Tom Murton", "",
     `> ${openingParagraph(c)}`, "",
     "I'm a product manager. I build iOS apps and games in my spare time, with AI agents writing most of the code.", "",
     "## Apps", "",
-    ...appsRows.map((r) => { const w = worlds.find((x) => x.slug === r.slug); return `- [${r.name}](${origin}/projects/${r.slug}): ${w?.plain ?? r.line} ${r.fact}.`; }), "",
+    "It started with LightScout. As I made a few more they ended up under one umbrella, WeEvolve. These four are the ones I spend most of my time on.", "",
+    ...appGroups.flatMap((g) => [`### ${g.label}`, "", ...(g.line ? [g.line, ""] : []), ...g.apps.map(appLine).filter(Boolean), ""]),
+    ...(we ? [`- [${we.name}](${origin}/projects/weevolve): Where the apps live. weevolve.app`, ""] : []),
     "## How I build them", "",
     `- [How I build them](${origin}/projects/${AGENTS_ROW}): I decide what to build and check what comes back. AI agents write most of the code, and a model from a different company reviews it before anything ships.`, "",
+    "## Marketing", "",
+    "Building is a lot easier than it used to be. Marketing is much, much harder. I started with the typical AI videos. More recently I've used motion graphics with real footage and images. Now I'm making videos with code, building whole scenes in Blender.", "",
+    ...(films.length ? [...films.map((f) => `- [${f.label}](${origin}${f.src}): ${f.caption}`), ""] : []),
     "## Writing", "",
     ...c.merged.stories.map((s) => `- [${s.title}](${origin}/writing/${s.slug}): ${s.description}`),
     ...c.merged.articles.map((a) => `- [${a.title}](${a.href})`), "",
@@ -137,7 +151,7 @@ export async function renderPublicSite(out: string): Promise<string[]> {
       : `- [${e.id}: ${e.title}](${origin}/log/${e.slug}) (${logFormat(e)}, ${e.published}): ${e.summary}`),
     ...(log.standing ? [`- [${log.standing.title}](${origin}/log/${STANDING_SLUG}): ${log.standing.summary}`] : []), "",
     "## More", "",
-    `- [Talks](${origin}/talks)`, `- [CV](${origin}/cv)`, "",
+    `- [About me](${origin}/about): my CV, talks and older writing on other sites`, `- [Talks](${origin}/talks)`, `- [CV](${origin}/cv)`, "",
   ].join("\n");
   await writeFile(join(out, "llms.txt"), llms);
   console.log(`Public site: ${paths.length} pages from ${c.source} content; ${esc(c.merged.rows.length)} project rows; ${moved.length} moved-page ${moved.length === 1 ? "pointer" : "pointers"} (${moved.join(", ") || "none"}).`);

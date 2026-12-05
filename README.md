@@ -1,6 +1,6 @@
 # Tom Murton — personal site
 
-A portfolio for the apps Tom builds in his spare time, how he builds them, the Agent log, his writing, talks and career history. Since the December 2026 redesign home is one long page in chapters (a full-bleed LightScout photograph with the opening lines, Apps, How I build them, Agent log, Writing, Elsewhere), and every other public URL is an ordinary page in the same design system. Every page is complete HTML rendered at build time from a private Sanity CMS and a few generated files, with no client framework. The alternative Codex and Claude prototypes remain available under `/designs`.
+A portfolio for the apps Tom builds in his spare time, how he builds them, the Agent log, his writing, talks and career history. Since the December 2026 redesign home is one long page in chapters (a full-bleed LightScout photograph with the opening lines, Apps in three groups, How I build them, Marketing, Agent log, Writing and a pointer to About me), and every other public URL is an ordinary page in the same design system. Every page is complete HTML rendered at build time from a private Sanity CMS and a few generated files, with no client framework. The alternative Codex and Claude prototypes remain available under `/designs`.
 
 AI development tools should start with [AGENTS.md](./AGENTS.md), the canonical guide to the architecture, sources of truth, validation and deployment boundaries. Codex and Claude Code read `AGENTS.md` directly; `GEMINI.md` loads the same instructions for Gemini.
 
@@ -22,7 +22,7 @@ then open `http://127.0.0.1:4609`.
 
 The merged-changes figure in home's "How I build them" is refreshed by hand with `node scripts/agents/generate.mjs` (add `--dry-run` to print instead of write). It reads the repositories to count from a local JSON file, `$AGENTS_REPOS_FILE` or `~/.config/tommurton-site/agents-repos.json`, which is deliberately not in this repository; see `AGENTS.md`.
 
-The "Build notes on X" in home's Elsewhere chapter are refreshed the same way with `node scripts/x/generate.mjs` (`--dry-run` to print). It reads a private config, `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json` (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`), keeps the three newest published posts and writes only their date, text and URL to `src/content/generated/x.json`; see `AGENTS.md`.
+The "Build notes on X" at the end of home's Apps chapter are refreshed the same way with `node scripts/x/generate.mjs` (`--dry-run` to print). It reads a private config, `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json` (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`), keeps the three newest published posts and writes only their date, text and URL to `src/content/generated/x.json`; see `AGENTS.md`.
 
 ## Editing content
 
@@ -38,7 +38,8 @@ The project order, home's plain app descriptions and the Studio's appearance con
 
 ## Main routes
 
-- `/` — home: the opening, Apps (`#apps`), How I build them (`#how`), Agent log (`#log`), Writing (`#writing`) and Elsewhere with About (`#elsewhere`, `#about`); `/about` redirects to `/#about`
+- `/` — home: the opening, Apps (`#apps`: Main apps, Also going, Experiments, then WeEvolve and X), How I build them (`#how`), Marketing (`#marketing`, films from `src/content/films.ts` and `public/films/`), Agent log (`#log`), Writing (`#writing`) and a pointer to About me (`#about`)
+- `/about` — About me: the opening paragraph, the About text, a CV summary linking `/cv`, talks, older writing on other sites, LinkedIn and GitHub
 - `/projects` — every app, with its plain description and latest release
 - `/projects/<slug>` — each app: `lightscout`, `level-best`, `warden`, `rest-rise`, `gaming-benchmark`, `tachoclear`, `cutroof`, `pat-logbook`, `come-bye`, `weevolve`
 - `/projects/the-agents` — the "How I build them" section on a page of its own
