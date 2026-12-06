@@ -59,7 +59,7 @@ const MONEY = /[£$€¥]\s?\d|\b(?:GBP|USD|EUR)\s?\d|\b\d[\d,.]*\s?(?:GBP|USD|E
    number is still money straight after a paying word ("Paid 720p for it"). */
 const RESOLUTIONS = new Set([144, 240, 360, 480, 540, 576, 720, 1080, 1440, 2160, 2880, 4320]);
 const PENCE = /\b(\d[\d,.]*)\s?p\b(?!\.?\s?m\b)/gi;
-const PAYING = /\b(?:paid|pay|pays|cost|costs|spent|spend|charged|priced)(?:\s+(?:me|us|about|around|only|just))*\s*$/i;
+const PAYING = /\b(?:paid|pay|pays|cost|costs|spent|spend|charged|priced)(?:\s+[A-Za-z]+){0,3}\s*$/i;
 function hasPence(text) {
   for (const m of text.matchAll(PENCE)) {
     const n = Number.parseFloat(m[1].replace(/,/g, ""));

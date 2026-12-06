@@ -7,7 +7,7 @@ const refused = (t, why) => { const got = unsafe(t); assert.ok(got, `should be r
 const accepted = (t) => assert.equal(unsafe(t), "", `should be accepted: ${t}`);
 
 test("money in any common form is refused", () => {
-  for (const t of ["GBP 40", "USD 5", "EUR 3", "40 GBP", "£40", "$5", "€3", "40p", "40 pence", "Spent 40 quid", "40 quid", "Cost 12 pounds", "It was 7p", "paid 99p today", "Paid 720p for it", "Paid 240 p for it", "Paid 1000p for it", "It cost me about 1080p", "Spent just 480p", "Priced 5000p", "Only 2000p"])
+  for (const t of ["GBP 40", "USD 5", "EUR 3", "40 GBP", "£40", "$5", "€3", "40p", "40 pence", "Spent 40 quid", "40 quid", "Cost 12 pounds", "It was 7p", "paid 99p today", "Paid 720p for it", "Paid 240 p for it", "Paid 1000p for it", "It cost me about 1080p", "Spent just 480p", "Priced 5000p", "Only 2000p", "I paid roughly 1080p per install on the latest campaign.", "The ad cost nearly 720p per click."])
     refused(t, "a sum of money");
 });
 
