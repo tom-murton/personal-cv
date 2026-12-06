@@ -106,4 +106,14 @@ export default {
     if (url.pathname.endsWith(".mp4")) return videoWithRanges(request, env);
     return env.ASSETS.fetch(request);
   },
+
+  // Weekly rebuild: ask Workers Builds to build and deploy main. A failure throws, so it shows as a
+  // failed cron run in the Worker's logs.
+  async scheduled(controller, env, ctx) {
+    if (!env.DEPLOY_HOOK_URL) throw new Error("DEPLOY_HOOK_URL secret is not set");
+    ctx.waitUntil((async () => {
+      const response = await fetch(env.DEPLOY_HOOK_URL, { method: "POST" });
+      if (!response.ok) throw new Error(`Deploy hook returned ${response.status}: ${(await response.text()).slice(0, 200)}`);
+    })());
+  },
 };

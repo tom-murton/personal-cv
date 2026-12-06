@@ -32,7 +32,7 @@ Do not delete `public/sw.js` or `public/registerSW.js`, or add a domain-level `w
 2. fetches published content from Sanity (`jbch6ec7/production`, falling back to `src/content/` if Sanity is unreachable) and the App Store lookup (keeping `src/content/generated/app-store.json` if it fails);
 3. renders every public URL (and `404.html`) as complete HTML with the one stylesheet inlined, copies the fonts and images under `src/stage/` to `dist/stage/`, and writes `sitemap.xml`, `llms.txt` and `_redirects`.
 
-A weekly scheduled rebuild is required (on Vercel this was a scheduled deploy hook; its Cloudflare replacement, a Workers Builds deploy hook on a schedule, is not set up yet): home's merged-changes figure is dropped at build once its window is more than 14 days old, and a few inline lines only hide it for script-enabled visits, so the no-script case depends on a fresh deploy.
+A weekly scheduled rebuild is required. The Worker's cron trigger (`triggers.crons` in `wrangler.jsonc`, Mondays 05:00 UTC) calls the Workers Builds deploy hook `weekly-rebuild` for `main`, whose URL is the Worker secret `DEPLOY_HOOK_URL` (replace it with `npx wrangler secret put DEPLOY_HOOK_URL`). It is needed because home's merged-changes figure is dropped at build once its window is more than 14 days old, and a few inline lines only hide it for script-enabled visits, so the no-script case depends on a fresh deploy.
 
 Pages are as fresh as the last deploy. Since the December 2026 redesign there is no client refresh from Sanity: a published Sanity edit, a new story or a new App Store release appears at the next build (the weekly scheduled deploy, or any push to `main`).
 
