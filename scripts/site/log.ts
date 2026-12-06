@@ -41,7 +41,14 @@ export interface Log { entries: LogEntry[]; standing: LogStanding | null }
 
 export class LogError extends Error {}
 
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+/** A plain or quoted local part ("tom"@example.com), then a dotted domain. */
+const EMAIL = /(?:[A-Za-z0-9._%+-]+|"[^"\r\n]+")@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+/** Percent-decoding that never throws: each %XX becomes its character, repeated for double encoding. */
+function decodePercent(text: string) {
+  let t = text;
+  for (let i = 0; i < 3 && /%[0-9A-Fa-f]{2}/.test(t); i++) t = t.replace(/%([0-9A-Fa-f]{2})/g, (_m, h: string) => String.fromCharCode(parseInt(h, 16)));
+  return t;
+}
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** A real calendar day as YYYY-MM-DD. */
@@ -114,7 +121,8 @@ function day(file: string, data: Raw, key: string) {
   return v;
 }
 function noEmail(file: string, text: string) {
-  const m = EMAIL.exec(text);
+  // The text as written, and with percent-encoding undone (an address in a link target or mailto: URL).
+  const m = EMAIL.exec(text) ?? EMAIL.exec(decodePercent(text));
   if (m) throw new LogError(`${file}: contains an email address (${m[0]}); the log never publishes one`);
 }
 /** Every decoded frontmatter value (quotes and escapes resolved), checked as the reader would see it. */

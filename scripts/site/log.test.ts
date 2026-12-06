@@ -185,3 +185,22 @@ test("format and frontmatter keys are own-property checks", () => {
   assert.throws(() => parseEntry("L007-a-slug.md", entry({}, "Body.", "\nconstructor: x")), /unknown frontmatter field "constructor"/);
   assert.throws(() => parseEntry("L007-a-slug.md", entry({}, "Body.", "\n__proto__: x")), /unknown frontmatter field "__proto__"/);
 });
+
+test("quoted-local-part and percent-encoded addresses fail in frontmatter, body, footnotes and link targets", () => {
+  const bad = (fields: Record<string, string>, body?: string) => assert.throws(() => parseEntry("L007-a-slug.md", entry(fields, body)), /email address/);
+  bad({}, 'Write to "tom"@example.com.');
+  bad({}, 'Write to "first last"@example.com.');
+  bad({ summary: "'Mail \"tom\"@example.com'" });
+  bad({ title: '"tom"@example.com' });
+  bad({}, 'Note.[^a]\n\n[^a]: "tom"@example.com');
+  bad({}, "See [contact](https://example.org/?email=tom%40example.com).");
+  bad({}, "See [contact](https://example.org/?email=tom%2540example.com).");
+  bad({}, "See [contact](https://example.org/?email=%22tom%22%40example.com).");
+  bad({}, "See [contact](mailto:tom@example.com).");
+  bad({}, "See [contact](mailto:tom%40example.com).");
+  bad({ summary: "'Mail tom%40example.com'" });
+  bad({}, "Note.[^a]\n\n[^a]: [x](https://example.org/?e=tom%40example.com)");
+  // Malformed escapes must not throw anything but a normal pass.
+  parseEntry("L007-a-slug.md", entry({}, "A 100% fine link [x](https://example.org/?q=%zz%4) and 50%40 off, 100%."));
+  parseEntry("L007-a-slug.md", entry({}, 'A quote "like this" at 5 @ home and a link [x](https://example.org/?q=a%20b).'));
+});
