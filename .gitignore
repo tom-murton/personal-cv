@@ -23,7 +23,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.vercel
 
 # Standard studio ignore rules (3 Sep 2026 audit)
 .env

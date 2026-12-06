@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "sanity dev --host 127.0.0.1 --port 3333",
     "build": "sanity build",
-    "deploy": "SANITY_STUDIO_PREVIEW_URL=https://tom-murton-site.vercel.app sanity deploy --schema-required"
+    "deploy": "SANITY_STUDIO_PREVIEW_URL=https://tommurton.com sanity deploy --schema-required"
   },
   "dependencies": {
     "@sanity/color-input": "^6.0.19",

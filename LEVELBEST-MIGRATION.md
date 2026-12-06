@@ -7,7 +7,7 @@ URLs (bare, slash, index.html and .html) permanently redirect, retaining inbound
 parameters through the hosting redirect handling. /apps/level-best/sitemap.xml redirects
 to the product sitemap. Personal project/build stories remain unchanged.
 
-The public site currently deploys on Vercel and uses vercel.json. Equivalent redirect
+The public site is served by a Cloudflare Worker. The redirect
 mappings are generated in scripts/generate-route-html.ts for the Cloudflare build. Remove old product HTML from
 public output so it cannot compete with the canonical product site. The app's existing
 privacy URL continues to work through the redirect; no native app release is needed.

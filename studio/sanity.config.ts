@@ -21,7 +21,6 @@ export default defineConfig({
       allowOrigins: [
         "http://127.0.0.1:*",
         "http://localhost:*",
-        "https://tom-murton-site.vercel.app",
         "https://tommurton.com",
         "https://www.tommurton.com",
       ],

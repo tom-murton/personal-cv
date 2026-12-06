@@ -19,7 +19,7 @@ const siteHeaders = {
 };
 const types = { ".zip": "application/zip", ".mp4": "video/mp4", ".pdf": "application/pdf" };
 
-/* Mirrors vercel.json: privacy and support pages first, then the app itself. Query strings are kept. */
+/* The FoldLit redirects: privacy and support pages first, then the app itself. Query strings are kept. */
 function foldLitRedirect(url) {
   const under = (prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`);
   const target = under("/apps/foldlit/privacy") ? "https://weevolve.app/foldlit/privacy/"

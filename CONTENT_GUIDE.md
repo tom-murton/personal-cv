@@ -175,5 +175,5 @@ npm run cms:verify:live
 npm run test:site
 ```
 
-`npm run test:site` checks the built `dist/` (see `AGENTS.md`). Then inspect `/`, a project page, a story, `/log`, a log entry, `/writing` and `/cv` at desktop and phone widths: `node scripts/preview-server.mjs 4609` serves `dist/` with the `vercel.json` rules applied.
+`npm run test:site` checks the built `dist/` (see `AGENTS.md`). Then inspect `/`, a project page, a story, `/log`, a log entry, `/writing` and `/cv` at desktop and phone widths: `node scripts/preview-server.mjs 4609` serves `dist/` with the Worker's `_redirects`, `_headers` and FoldLit rules applied.
 `npm run lint` completes without errors; it retains six non-blocking Fast Refresh warnings in shared UI component files.

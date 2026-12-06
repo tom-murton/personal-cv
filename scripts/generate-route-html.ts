@@ -152,8 +152,8 @@ const publicPaths = await renderPublicSite(outputDirectory);
 
 const files = (await readdir(outputDirectory, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile());
 
-// Every directory with an index.html is served at its bare path and with a trailing slash, as Vercel
-// does. Scanning dist/ also covers pages copied from public/ (such as /apps/come-bye/press) and pages
+// Every directory with an index.html is served at its bare path and with a trailing slash, as the
+// Vercel host did. Scanning dist/ also covers pages copied from public/ (such as /apps/come-bye/press) and pages
 // the renderer writes but does not list (such as /projects/level-best).
 const pageDirectories = files
   .filter((entry) => entry.name === "index.html" && entry.parentPath !== outputDirectory)
