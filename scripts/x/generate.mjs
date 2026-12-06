@@ -45,14 +45,24 @@ export function stripTrailingHashtags(text) {
 
 /* What a public post may never carry onto the site: a file path, a repository reference or a sum of money.
    The config may add a private "deny" list (case-insensitive phrases, e.g. private repository names). */
-const PATH = /(?:^|[\s("'`])(?:~\/|\/(?:Users|Volumes|home|private|tmp|var|opt|etc)\/|[A-Za-z]:\\)/;
+const PATH = /(?:^|[\s("'`])(?:~[A-Za-z_][\w.-]*\/|~\/|\/(?:Users|Volumes|home|private|tmp|var|opt|etc|srv|usr|Library|Applications)\/|[A-Za-z]:[\\/])/;
 const REPO = /github\.com\/|\b[\w.-]+\/[\w.-]+\.git\b/i;
-const MONEY = /[£$€¥]\s?\d|\b(?:GBP|USD|EUR)\s?\d|\b\d[\d,.]*\s?(?:GBP|USD|EUR|pounds?|dollars?|euros?|pence|p)\b/i;
+const MONEY = /[£$€¥]\s?\d|\b(?:GBP|USD|EUR)\s?\d|\b\d[\d,.]*\s?(?:GBP|USD|EUR|quid|pounds?|dollars?|euros?|pence)\b/i;
+/* A bare "40p" is pence only when it is plausibly money: under 1000, not a video resolution, not "4 p.m.". */
+const RESOLUTIONS = new Set([144, 240, 360, 480, 720, 1080, 1440, 2160, 4320]);
+const PENCE = /\b(\d[\d,.]*)\s?p\b(?!\.?m\b)/gi;
+function hasPence(text) {
+  for (const m of text.matchAll(PENCE)) {
+    const n = Number.parseFloat(m[1].replace(/,/g, ""));
+    if (Number.isFinite(n) && n < 1000 && !RESOLUTIONS.has(n)) return true;
+  }
+  return false;
+}
 export function unsafe(text, deny = []) {
   if (EMAIL.test(text)) return "an email address";
   if (PATH.test(text)) return "a file path";
   if (REPO.test(text)) return "a repository reference";
-  if (MONEY.test(text)) return "a sum of money";
+  if (MONEY.test(text) || hasPence(text)) return "a sum of money";
   if (deny.some((d) => text.toLowerCase().includes(d.toLowerCase()))) return "a phrase on the private deny list";
   return "";
 }
