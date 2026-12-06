@@ -34,7 +34,7 @@ files belonging to the task.
 
 - `README.md` — product structure, routes and local setup.
 - `CONTENT_GUIDE.md` — content model, Sanity controls and publishing behaviour.
-- `DEPLOYMENT.md` — Vercel, Sanity, environment variables and release behaviour.
+- `DEPLOYMENT.md` — Cloudflare Worker hosting, Sanity, environment variables and release behaviour.
 
 Read only the guide relevant to the task. Do not duplicate these documents in this file.
 
@@ -143,7 +143,7 @@ Personal portfolio/build stories remain here.
 ## Services
 
 - Production site: `https://www.tommurton.com`
-- Vercel project: `tom-murton-site`
+- Cloudflare Worker: `tom-murton-site` (custom domains `tommurton.com`, `www.tommurton.com`)
 - Sanity project and dataset: `jbch6ec7` / `production`
 - Sanity Studio: `https://tom-murton-site-admin.sanity.studio/admin`
 
@@ -178,16 +178,17 @@ configuration or deployments.
 - For visual changes, inspect the affected routes rather than relying on compilation alone, at desktop
   (1280, 1440, 1920) and phone (390) widths, with scripts off and with reduced motion.
   `npm run build` then `node scripts/preview-server.mjs 4609` serves `dist/` with the `vercel.json`
-  redirects, rewrites and 404 applied.
+  redirects, rewrites and 404 applied; `npx wrangler dev` serves it with the production Worker rules
+  (`_redirects`, `_headers`, `worker/index.js`).
 
 ## Publishing and deployment
 
 Follow `DEPLOYMENT.md` and verify the destination: a generic `deploy` script is not proof
-that it targets the current production host. Pushing `main` creates a production Vercel
-deployment; other branches create protected previews. Publishing a Sanity document can update the live site without a code deployment.
+that it targets the current production host. Pushing `main` deploys the production Worker
+through Cloudflare Workers Builds; other branches upload preview versions. Publishing a Sanity document can update the live site without a code deployment.
 
 Push, preview or deploy when the requested task calls for it. Do not publish Sanity drafts,
-change Vercel, Sanity, DNS or account settings, or merge to `main` unless the task explicitly
+change Cloudflare, Sanity, DNS or account settings, or merge to `main` unless the task explicitly
 includes that action. Verify the resulting deployment or published content in the destination
 system and report whether the work is local, pushed, previewed, deployed or published.
 

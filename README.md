@@ -67,6 +67,6 @@ shared UI component files; these do not affect production builds.
 
 ## Hosting
 
-Production is Vercel's Git integration: a push to `main` builds project `tom-murton-site` with `npm run build` and serves `dist/` with `vercel.json` (redirects, rewrites, headers) at `tommurton.com` and `www.tommurton.com`. Other branches get protected previews. `npm run deploy` (a manual `wrangler deploy` to a Cloudflare Worker) does not serve the domain; do not use it. See [DEPLOYMENT.md](./DEPLOYMENT.md).
+Production is Cloudflare Worker `tom-murton-site`: a push to `main` builds with `npm run build` through Workers Builds and serves `dist/` (with the generated `_redirects`, `public/_headers` and `worker/index.js`) at `tommurton.com` and `www.tommurton.com`. Other branches get preview versions. `npm run deploy` deploys the same thing by hand. See [DEPLOYMENT.md](./DEPLOYMENT.md).
 
 Preview locally with the same rules: `npm run build && node scripts/preview-server.mjs 4609`.
