@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Probes a deployed host route by route: every rendered page (bare, trailing slash and /index.html),
- * every redirect in vercel.json and dist/_redirects (plain, trailing slash and with a query string), 404s
+ * every redirect in dist/_redirects (plain, trailing slash and with a query string), 404s
  * and the files with their own headers. Prints one JSON line per request, so two hosts can be diffed:
  *
  *   npm run build
@@ -35,8 +35,7 @@ for (const page of await pageDirs("dist")) for (const p of [page, `${page}/`, `$
 
 const redirects = (await readFile("dist/_redirects", "utf8")).split("\n").map((l) => l.trim().split(/\s+/))
   .filter(([from, , status]) => from && status && status !== "200").map(([from]) => from);
-const vercel = JSON.parse(await readFile("vercel.json", "utf8").catch(() => "{}"));
-for (const { source } of vercel.redirects ?? []) redirects.push(source.replace("(.*)", "*"));
+for (const prefix of ["/apps/foldlit", "/apps/foldlit/privacy", "/apps/foldlit/support"]) redirects.push(prefix, `${prefix}/*`);
 for (const from of new Set(redirects)) {
   const concrete = from.replace(/:[a-z]+/g, "some-game").replace(/\*$/, "deeper/path");
   paths.add(concrete); paths.add(`${concrete}?utm_source=check`);
