@@ -218,7 +218,7 @@ if (!urls.includes(`${origin}/about`)) fail("/about: not in the sitemap");
 if (!aboutHtml.includes('href="/cv"')) fail("/about: no link to the full CV");
 if (!aboutHtml.includes('id="talks"')) fail("/about: no talks");
 if (!homeHtml.includes('<section class="dark chapter about-ch" id="about"') || !homeHtml.includes('href="/about"')) fail("home: #about is not a pointer to /about");
-if ((await readFile(join(dist, "_redirects"), "utf8")).split("\n").some((rule) => /^\/about\/? \S+ 30\d$/.test(rule.trim()))) fail("_redirects redirects /about, so the About me page is unreachable");
+if ((await readFile(join(dist, "_redirects"), "utf8")).split("\n").some((rule) => { const [from, to, status = "302"] = rule.trim().split(/\s+/); return /^\/about\/?$/.test(from ?? "") && to && status !== "200"; })) fail("_redirects redirects /about, so the About me page is unreachable");
 if (!llms.includes(`${origin}/about`)) fail("llms.txt does not list /about");
 if (/\u2014/.test(llms.split("## Writing")[0])) fail("llms.txt: em dash in the site's own introduction");
 

@@ -58,7 +58,7 @@ async function file(path) {
   let decoded;
   try { decoded = decodeURIComponent(path); } catch { return null; }
   const full = normalize(join(root, decoded));
-  if (!full.startsWith(root)) return null;
+  if (!full.startsWith(root) || /^\/(_redirects|_headers|\.assetsignore)$/.test(decoded)) return null; // config, not content
   return (await stat(full).catch(() => null))?.isFile() ? full : null;
 }
 
@@ -68,7 +68,7 @@ createServer(async (req, res) => {
   const send = (status, headers, body) => { res.writeHead(status, { "cache-control": "public, max-age=0, must-revalidate", ...headersFor(path), ...headers }); res.end(req.method === "HEAD" ? undefined : body); };
 
   const fold = foldLit(path);
-  if (fold) return send(308, { location: fold + url.search });
+  if (fold) { res.writeHead(308, { ...headersFor("/*"), location: fold + url.search }); return res.end(); } // as the Worker: no Cache-Control
 
   let found = null;
   for (const rule of redirects) {
@@ -76,7 +76,8 @@ createServer(async (req, res) => {
     if (dest === null) continue;
     if (rule.status === 200) { found = await file(dest); if (found) break; continue; }
     const target = new URL(dest, "http://localhost");
-    for (const [k, v] of url.searchParams) if (!target.searchParams.has(k)) target.searchParams.append(k, v);
+    const own = new Set(target.searchParams.keys());
+    for (const [k, v] of url.searchParams) if (!own.has(k)) target.searchParams.append(k, v);
     const location = /^https?:/.test(dest) ? target.toString() : target.pathname + target.search + target.hash;
     return send(rule.status, { location });
   }
