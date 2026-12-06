@@ -20,5 +20,5 @@
   "r2_buckets": [{ "binding": "LARGE_FILES", "bucket_name": "tom-murton-site-large-files" }],
   // Weekly rebuild (Mondays 05:00 UTC): worker/index.js calls the Workers Builds deploy hook for main,
   // whose URL is the secret DEPLOY_HOOK_URL. Pages are as fresh as the last build (see DEPLOYMENT.md).
-  "triggers": { "crons": ["0 5 * * 1"] }
+  "triggers": { "crons": ["0 5 * * MON"] }
 }
