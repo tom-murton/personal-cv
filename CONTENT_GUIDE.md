@@ -85,7 +85,7 @@ npm run dev:all
 
 The Vite dev server does not render the public site: its public routes show a note. To see the real site, run `npm run build && node scripts/preview-server.mjs 4609` and open `http://127.0.0.1:4609`.
 
-The deployed equivalents are `https://tom-murton-site.vercel.app` and `https://tom-murton-site-admin.sanity.studio/admin`.
+The deployed equivalents are `https://tommurton.com` and `https://tom-murton-site-admin.sanity.studio/admin`.
 
 ## First-time Sanity setup
 
@@ -163,7 +163,7 @@ Once Sanity is populated, editing those files does not override published CMS co
 
 Copy `.env.example` to `.env.local` only when overriding defaults. The Studio preview URL can likewise be set from `studio/.env.example`.
 
-The deployed editor is `https://tom-murton-site-admin.sanity.studio/admin`. The public site's `/admin` route loads a small page that sends you there. The public site is deployed through Vercel; the private editor uses Sanity's included Studio hosting.
+The deployed editor is `https://tom-murton-site-admin.sanity.studio/admin`. The public site's `/admin` route loads a small page that sends you there. The public site is served by a Cloudflare Worker (see `DEPLOYMENT.md`); the private editor uses Sanity's included Studio hosting.
 
 ## Checks before publishing code
 
