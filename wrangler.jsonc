@@ -17,5 +17,8 @@
     // Also the FoldLit redirects, which overlap in a way _redirects does not handle reliably.
     "run_worker_first": ["/*.mp4", "/apps/come-bye/press/come-bye-press-kit.zip", "/apps/foldlit", "/apps/foldlit/*"]
   },
-  "r2_buckets": [{ "binding": "LARGE_FILES", "bucket_name": "tom-murton-site-large-files" }]
+  "r2_buckets": [{ "binding": "LARGE_FILES", "bucket_name": "tom-murton-site-large-files" }],
+  // Weekly rebuild (Mondays 05:00 UTC): worker/index.js calls the Workers Builds deploy hook for main,
+  // whose URL is the secret DEPLOY_HOOK_URL. Pages are as fresh as the last build (see DEPLOYMENT.md).
+  "triggers": { "crons": ["0 5 * * MON"] }
 }
