@@ -31,7 +31,14 @@ const CONFIG = process.env.X_SOURCE_FILE || join(homedir(), ".config/tommurton-s
 const KEEP = 3;
 const out = join(dirname(fileURLToPath(import.meta.url)), "../../src/content/generated/x.json");
 const dryRun = process.argv.includes("--dry-run");
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+/* A plain or quoted local part ("tom"@example.com), then a dotted domain. */
+const EMAIL = /(?:[A-Za-z0-9._%+-]+|"[^"\r\n]+")@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
+/* Percent-decoding that never throws: each %XX becomes its character, repeated up to 3 times for double encoding. */
+function decodePercent(text) {
+  let t = text;
+  for (let i = 0; i < 3 && /%[0-9A-Fa-f]{2}/.test(t); i++) t = t.replace(/%([0-9A-Fa-f]{2})/g, (_m, h) => String.fromCharCode(parseInt(h, 16)));
+  return t;
+}
 
 class Refusal extends Error {}
 
@@ -48,18 +55,20 @@ export function stripTrailingHashtags(text) {
 const PATH = /(?:^|[\s("'`])(?:~[A-Za-z_][\w.-]*\/|~\/|\/(?:Users|Volumes|home|private|tmp|var|opt|etc|srv|usr|Library|Applications)\/|[A-Za-z]:[\\/])/;
 const REPO = /github\.com\/|\b[\w.-]+\/[\w.-]+\.git\b/i;
 const MONEY = /[£$€¥]\s?\d|\b(?:GBP|USD|EUR)\s?\d|\b\d[\d,.]*\s?(?:GBP|USD|EUR|quid|pounds?|dollars?|euros?|pence)\b/i;
-/* A bare "40p" is pence only when it is plausibly money: under 1000, not a video resolution, not "4 p.m.". */
-const RESOLUTIONS = new Set([144, 240, 360, 480, 720, 1080, 1440, 2160, 4320]);
-const PENCE = /\b(\d[\d,.]*)\s?p\b(?!\.?m\b)/gi;
+/* A bare "40p" is pence, unless it is a video resolution or a time ("4 p.m.", "4p.m.", "4 p. m."). A resolution
+   number is still money straight after a paying word ("Paid 720p for it"). */
+const RESOLUTIONS = new Set([144, 240, 360, 480, 540, 576, 720, 1080, 1440, 2160, 2880, 4320]);
+const PENCE = /\b(\d[\d,.]*)\s?p\b(?!\.?\s?m\b)/gi;
+const PAYING = /\b(?:paid|pay|pays|cost|costs|spent|spend|charged|priced)(?:\s+(?:me|us|about|around|only|just))*\s*$/i;
 function hasPence(text) {
   for (const m of text.matchAll(PENCE)) {
     const n = Number.parseFloat(m[1].replace(/,/g, ""));
-    if (Number.isFinite(n) && n < 1000 && !RESOLUTIONS.has(n)) return true;
+    if (!RESOLUTIONS.has(n) || PAYING.test(text.slice(0, m.index))) return true;
   }
   return false;
 }
 export function unsafe(text, deny = []) {
-  if (EMAIL.test(text)) return "an email address";
+  if (EMAIL.test(text) || EMAIL.test(decodePercent(text))) return "an email address";
   if (PATH.test(text)) return "a file path";
   if (REPO.test(text)) return "a repository reference";
   if (MONEY.test(text) || hasPence(text)) return "a sum of money";

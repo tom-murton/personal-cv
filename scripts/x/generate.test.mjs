@@ -7,12 +7,12 @@ const refused = (t, why) => { const got = unsafe(t); assert.ok(got, `should be r
 const accepted = (t) => assert.equal(unsafe(t), "", `should be accepted: ${t}`);
 
 test("money in any common form is refused", () => {
-  for (const t of ["GBP 40", "USD 5", "EUR 3", "40 GBP", "£40", "$5", "€3", "40p", "40 pence", "Spent 40 quid", "40 quid", "Cost 12 pounds", "It was 7p", "paid 99p today"])
+  for (const t of ["GBP 40", "USD 5", "EUR 3", "40 GBP", "£40", "$5", "€3", "40p", "40 pence", "Spent 40 quid", "40 quid", "Cost 12 pounds", "It was 7p", "paid 99p today", "Paid 720p for it", "Paid 240 p for it", "Paid 1000p for it", "It cost me about 1080p", "Spent just 480p", "Priced 5000p", "Only 2000p"])
     refused(t, "a sum of money");
 });
 
 test("video resolutions and clock times are not money", () => {
-  for (const t of ["Exported at 1080p", "720p", "4K at 2160p", "Back at 4 p.m.", "Back at 4 pm", "Back at 4 P.M.", "Shot at 480p and 1440p", "Up to 4320p", "1,080p"])
+  for (const t of ["Exported at 1080p", "720p", "4K at 2160p", "Back at 4 p.m.", "Back at 4 pm", "Back at 4 P.M.", "Shot at 480p and 1440p", "Up to 4320p", "1,080p", "Exported at 576p", "Exported at 540p", "Rendered in 1080p", "Exported at 720p", "Back at 4p.m.", "Back at 4 p. m.", "Back at 4 p.m", "Exported at 2880p"])
     accepted(t);
 });
 
@@ -34,4 +34,10 @@ test("other filters still work", () => {
   refused("see github.com/someone/repo", "a repository reference");
   assert.equal(unsafe("a secret phrase here", ["Secret Phrase"]), "a phrase on the private deny list");
   accepted("Shipped the new build today.");
+});
+
+test("email addresses are refused in quoted and percent-encoded forms", () => {
+  for (const t of ['Contact "tom"@example.com', "https://example.org/?email=tom%40example.com", "tom%2540example.com", "tom%40example.com", "%22tom%22%40example.com"])
+    refused(t, "an email address");
+  accepted("A bad escape 100%zz and 50% off, 5 @ home, https://example.org/?q=a%20b");
 });
