@@ -1,8 +1,8 @@
 {
-  "generated": "2026-12-13T18:33:00.372Z",
-  "from": "2026-12-06",
-  "to": "2026-12-12",
-  "merged": 275,
-  "repositories": 7,
-  "method": "Pull requests merged on GitHub between 2026-12-06 and 2026-12-12 inclusive (7 full days, Europe/London), counted with \"gh pr list --state merged\" across a fixed list of 12 repositories. \"repositories\" is how many of them had at least one. Merged changes are counted whoever or whatever wrote them."
+  "generated": "2026-12-20T18:31:36.305Z",
+  "from": "2026-12-13",
+  "to": "2026-12-19",
+  "merged": 37,
+  "repositories": 8,
+  "method": "Pull requests merged on GitHub between 2026-12-13 and 2026-12-19 inclusive (7 full days, Europe/London), counted with \"gh pr list --state merged\" across a fixed list of 12 repositories. \"repositories\" is how many of them had at least one. Merged changes are counted whoever or whatever wrote them."
 }
