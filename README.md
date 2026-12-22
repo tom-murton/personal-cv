@@ -20,9 +20,9 @@ npm run build && node scripts/preview-server.mjs 4609
 
 then open `http://127.0.0.1:4609`.
 
-The merged-changes figure in home's "How I build them" is refreshed by hand with `node scripts/agents/generate.mjs` (add `--dry-run` to print instead of write). It reads the repositories to count from a local JSON file, `$AGENTS_REPOS_FILE` or `~/.config/tommurton-site/agents-repos.json`, which is deliberately not in this repository; see `AGENTS.md`.
+The merged-changes figure in home's "How I build them" is refreshed by hand with `node scripts/agents/generate.mjs` (add `--dry-run` to print instead of write). It reads the repositories to count from a local JSON file, `$AGENTS_REPOS_FILE` or `~/.config/tommurton-site/agents-repos.json`, which is deliberately not in this repository; see `ARCHITECTURE.md`.
 
-The "Build notes on X" at the end of home's Apps chapter are refreshed the same way with `node scripts/x/generate.mjs` (`--dry-run` to print). It reads a private config, `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json` (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`), keeps the three newest published posts and writes only their date, text and URL to `src/content/generated/x.json`; see `AGENTS.md`.
+The "Build notes on X" at the end of home's Apps chapter are refreshed the same way with `node scripts/x/generate.mjs` (`--dry-run` to print). It reads a private config, `$X_SOURCE_FILE` or `~/.config/tommurton-site/x-source.json` (`{ "posts": "<absolute path to posts.json>", "handle": "TomMurtonTweets" }`), keeps the three newest published posts and writes only their date, text and URL to `src/content/generated/x.json`; see `ARCHITECTURE.md`.
 
 ## Editing content
 
