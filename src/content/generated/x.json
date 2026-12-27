@@ -1,21 +1,21 @@
 {
-  "generated": "2026-12-20T18:31:41.740Z",
+  "generated": "2026-12-27T18:31:54.137Z",
   "handle": "TomMurtonTweets",
   "posts": [
+    {
+      "date": "2026-12-22",
+      "text": "I shipped TachoClear 1.3.2 on Monday. Supported CarPlay dashboards now show time to the next driving limit and driving done today. My app fits none of Apple's CarPlay entitlement categories, so I gave its Live Activity a small layout, which CarPlay shows.",
+      "url": "https://x.com/TomMurtonTweets/status/2135344885829935379"
+    },
+    {
+      "date": "2026-12-19",
+      "text": "iOS ends a Live Activity after eight hours and leaves the dead card on the Lock Screen for up to four more. My drivers' hours app kept updating that dead card, so no live one came back. The fix spots an ended card and starts a new one. Not shipped yet.",
+      "url": "https://x.com/TomMurtonTweets/status/2134227564839289069"
+    },
     {
       "date": "2026-12-15",
       "text": "My PAT testing app now gives new installs one free certificate, not three. Earlier installs keep three. 1.0.7 got that wrong: iCloud Keychain could sync a new phone's 1 onto an older install on the same Apple ID. 1.0.8 fixes it, live since Monday.",
       "url": "https://x.com/TomMurtonTweets/status/2132808605208395845"
-    },
-    {
-      "date": "2026-12-12",
-      "text": "My bleep test app cites a 2005 paper for its VO₂ max formula. The paper says 6.65. The app said 6.55. It also counted part of the next level's speed as you ran each level, so a full level 9 read two points high. Both fixed for the next update.",
-      "url": "https://x.com/TomMurtonTweets/status/2131690774274117858"
-    },
-    {
-      "date": "2026-12-08",
-      "text": "My drivers' hours app used to start a shift by itself if it saw you driving with no shift running. In 60 days that was 29 shifts for 15 drivers, 10 of the shifts at weekends. Since Sunday it asks. Start a shift from when you set off, or tap Not working.",
-      "url": "https://x.com/TomMurtonTweets/status/2130271771001581701"
     }
   ]
 }
