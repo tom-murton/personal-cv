@@ -267,17 +267,13 @@ const markOf = (a: AppItem, size: number) => (a.icon ? `<img src="${esc(a.icon)}
 
 function appRow(a: AppItem) {
   const meta = a.version ? `<b>${esc(released(a))}</b><br>${esc(a.kind)}` : esc(a.kind);
-  const external = /^https?:/.test(a.href) && !a.name.endsWith("↗") ? " ↗" : "";
+  const external = /^https?:/.test(a.href) ? " ↗" : "";
   return `<li><a class="app-row" href="${esc(a.href)}">${markOf(a, 64)}<span class="n">${esc(a.name)}${external}</span><span class="d">${esc(a.plain)}</span><span class="m mono">${meta}</span></a></li>`;
 }
 /** One app in a quieter group: icon, name, its plain line and its latest release. */
 function appCard(a: AppItem) {
   const external = /^https?:/.test(a.href) ? " ↗" : "";
   return `<li><a class="app-card" href="${esc(a.href)}">${markOf(a, 56)}<span class="n">${esc(a.name)}${external}</span><span class="d">${esc(a.plain)}</span><span class="m mono">${a.version ? `<b>${esc(released(a))}</b><br>` : ""}${esc(a.kind)}</span></a></li>`;
-}
-function weevolveItem(c: SiteContent): AppItem | null {
-  const row = c.merged.rows.find((r) => r.slug === "weevolve"), w = worlds.find((x) => x.slug === "weevolve");
-  return row && w ? { key: "weevolve", name: `${row.name} ↗`, href: w.site?.href ?? "/projects/weevolve", alt: "", plain: `${w.plain ?? row.line} weevolve.app`, kind: row.kind } : null;
 }
 
 /** A main app's scene from two real screenshots, on its own band. `flip` puts the phones on the left. */
@@ -364,6 +360,7 @@ function appsChapter(c: SiteContent) {
     <p class="chead mono"><b>01</b></p>
     <h2 class="h2" id="apps-h">Apps</h2>
     <p class="say">${esc(APPS_SAY)}</p>
+    <p class="links"><a href="/projects">All apps and games →</a></p>
   </div>
   <div class="group group-main" data-group="main">
     <div class="wrap"><h3 class="glabel mono" id="g-main">${esc(main.label)}</h3></div>
@@ -633,7 +630,7 @@ export function renderAbout(c: SiteContent, css: string, meta: PageMeta) {
     </div>
   </section>
   ${talks.length ? `<section class="wrap about-sec" id="talks" aria-labelledby="talks-h">
-    <h2 class="sec-h" id="talks-h">Talks</h2>
+    <h2 class="sec-h" id="talks-h"><a href="/talks">Talks <span aria-hidden="true">→</span></a></h2>
     <div class="sec-body">
       <ol class="index-list">
         ${talks.map((t) => `<li><a href="${esc(t.href)}"><time class="mono" datetime="${esc(isoDate(t.date))}">${esc(monthYear(t.date))}</time><span class="t"><span>${esc(t.title)} ↗</span></span><span class="s">${esc(t.event)}. ${esc(t.description)}</span></a></li>`).join("\n        ")}
@@ -660,7 +657,7 @@ ${footer(c)}`);
 function crumb(href: string, text: string) { return `<a class="crumb mono" href="${href}">← ${esc(text)}</a>`; }
 
 export function renderProjectsIndex(c: SiteContent, css: string, meta: PageMeta) {
-  const we = weevolveItem(c);
+  const we = appItem(c, "weevolve");
   return page(meta, css, `${bar({ current: "apps" })}
 <main id="main" class="dark">
   <div class="wrap page-head">
@@ -702,8 +699,9 @@ export function renderProject(c: SiteContent, css: string, meta: PageMeta, row: 
   const world = worlds.find((w) => w.slug === row.slug);
   const links = [
     row.site ? `<a href="${esc(row.site.href)}">${esc(row.site.label)} ↗</a>` : "",
+    world?.guide ? `<a href="${esc(world.guide.href)}">${esc(world.guide.label)} ↗</a>` : "",
     row.story ? `<a href="/writing/${esc(row.story)}">Read the story →</a>` : "",
-  ].filter(Boolean).join("");
+  ].filter(Boolean).join(" ");
   const others = appItems(c).filter((a) => a.key !== row.slug);
   return page(meta, css, `${bar({ current: "apps" })}
 <main id="main" class="dark">

@@ -19,6 +19,7 @@ export interface WorldRecord {
   fact?: string;
   note?: string;
   site?: { href: string; label: string };
+  guide?: { href: string; label: string };
   /** Copy for rows that are not yet in Sanity. Sanity wins when a record with this slug appears. */
   fallback?: { name: string; kind: string; year: string; line: string; status: string };
   /** Copy owned by this repository: it wins over Sanity, whatever record exists at the slug or an alias. */
@@ -44,6 +45,7 @@ export const worlds: WorldRecord[] = [
   {
     slug: "level-best", no: "02", appStoreId: "6793469335", factPrefix: "Live on the App Store",
     site: { href: "https://levelbest.weevolve.app/", label: "Visit Level Best" },
+    guide: { href: "https://levelbest.weevolve.app/reference/bleep-test-levels/", label: "20 m bleep test levels chart" },
     still: { src: "/stage/img/icons/level-best.png", alt: "Level Best app icon" },
     plain: "A bleep test trainer for police, fire and forces fitness tests. Works offline.",
   },
@@ -98,6 +100,7 @@ export const worlds: WorldRecord[] = [
   {
     slug: "pat-logbook", no: "09", appStoreId: "6807410738", factPrefix: "Live on the App Store",
     site: { href: "https://patbook.weevolve.app/", label: "Visit PAT Logbook" },
+    guide: { href: "https://patbook.weevolve.app/guides/pat-certificate-records", label: "PAT certificate template" },
     fallback: { name: "PAT Logbook", kind: "iOS app", year: "2026", status: "Live", line: "The test is done. The paperwork can be too." },
     still: { src: "/stage/img/icons/patbook.png", alt: "PAT Logbook app icon" },
     plain: "A logbook for PAT testing results.",
