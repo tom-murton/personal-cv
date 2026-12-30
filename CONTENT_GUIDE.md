@@ -19,6 +19,7 @@ Fixed in code, whatever the Studio says:
 - Home's apps sit in Tom's three groups (`appGroups` in `src/content/worlds.ts`: Main apps, Also going, Experiments, with his line for each). Move an app between groups there; the build and `npm run test:site` follow it. The main apps get large scenes built from real screenshots in `src/stage/img/shots/`.
 - **Marketing** films are listed in `src/content/films.ts` (source, poster, size, one plain caption) with the files in `public/films/`, each under about 4 MB. They play only when pressed: no autoplay, nothing loads before. An empty list shows the section's text alone.
 - `/about` shows every talk from the talks collection and the first five CV roles (titles and years only, no employer); `/talks` and `/cv` keep the full lists.
+- Project pages can link directly to a guide on the product site. Set `guide` in `src/content/worlds.ts` with the link text and URL.
 - Each project page whose fact line comes from the App Store shows "Store facts checked" with the date its own listing was last returned by a lookup; a listing a lookup did not return keeps its old facts and old date.
 
 TachoClear, CutRoof, PAT Logbook, Come Bye and WeEvolve are not yet Sanity records; their copy is in `src/content/worlds.ts` (`fallback`). Once a Sanity project with the same slug is published and added to the projects collection, Sanity's copy wins.

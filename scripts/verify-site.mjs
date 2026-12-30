@@ -5,6 +5,7 @@
 // assets resolve to files (or to a rule in _redirects); and the page count is not zero.
 import { readFile, readdir, access } from "node:fs/promises";
 import { join } from "node:path";
+import { load } from "cheerio";
 import { tsImport } from "tsx/esm/api";
 
 const dist = join(process.cwd(), "dist");
@@ -45,6 +46,20 @@ for (const url of urls) {
     const ok = (target !== "" && (await exists(join(dist, target)))) || (await exists(join(dist, fileFor(href)))) || redirects.includes(href) || redirects.includes(target);
     if (!ok) fail(`${pathname}: link to ${href} resolves to nothing in dist/`);
   }
+}
+
+// These routes need direct, labelled links in the rendered content, even without scripts.
+for (const [from, section, href] of [
+  ["/", "#apps", "/projects"],
+  ["/projects", ".roll", "/projects/weevolve"],
+  ["/about", "#talks", "/talks"],
+  ["/projects/level-best", ".proj", "https://levelbest.weevolve.app/reference/bleep-test-levels/"],
+  ["/projects/pat-logbook", ".proj", "https://patbook.weevolve.app/guides/pat-certificate-records"],
+]) {
+  const $ = load(await readFile(join(dist, fileFor(from)), "utf8"));
+  const links = $(section).find(`a[href="${href}"]`);
+  const visible = links.filter((_, a) => $(a).text().trim() && !$(a).closest('[hidden], [aria-hidden="true"]').length);
+  if (!visible.length) fail(`${from}: missing visible link to ${href} in ${section}`);
 }
 
 // The page count is exact. The fixed pages are every page that is not an Agent log entry: home, /projects,
